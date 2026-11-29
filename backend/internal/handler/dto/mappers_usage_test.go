@@ -28,6 +28,19 @@ func TestUsageLogFromService_IncludesOpenAIWSMode(t *testing.T) {
 	require.False(t, UsageLogFromServiceAdmin(httpLog).OpenAIWSMode)
 }
 
+func TestUsageLogFromServiceFreeTierSnapshot(t *testing.T) {
+	for _, tier := range []string{"priority", "ultrafast"} {
+		log := &service.UsageLog{ServiceTier: &tier, UpstreamServiceTier: &tier, FreeServiceTier: true}
+		for _, data := range []any{UsageLogFromService(log), UsageLogFromServiceAdmin(log)} {
+			encoded, err := json.Marshal(data)
+			require.NoError(t, err)
+			require.Contains(t, string(encoded), `"free_service_tier":true`)
+			require.Contains(t, string(encoded), `"service_tier":"`+tier+`"`)
+			require.Contains(t, string(encoded), `"upstream_service_tier":"`+tier+`"`)
+		}
+	}
+}
+
 func TestUsageLogFromService_PreservesNativeCompactionAndStream(t *testing.T) {
 	t.Parallel()
 

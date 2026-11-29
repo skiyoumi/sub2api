@@ -3263,12 +3263,12 @@ func TestGroupBillsOpenAIFastAtStandardRequiresOpenAIAccount(t *testing.T) {
 	require.True(t, groupBillsOpenAIFastAtStandard(
 		apiKey,
 		&Account{Platform: PlatformOpenAI, Type: AccountTypeOAuth},
-		"priority",
+		"priority", time.Now(),
 	))
 	require.False(t, groupBillsOpenAIFastAtStandard(
 		apiKey,
 		&Account{Platform: PlatformGrok, Type: AccountTypeAPIKey},
-		"priority",
+		"priority", time.Now(),
 	))
 }
 
@@ -3280,7 +3280,7 @@ func TestGroupBillsOpenAIFastAtStandardExcludesUltrafast(t *testing.T) {
 	require.False(t, groupBillsOpenAIFastAtStandard(
 		apiKey,
 		&Account{Platform: PlatformOpenAI, Type: AccountTypeOAuth},
-		OpenAIFastTierUltrafast,
+		OpenAIFastTierUltrafast, time.Now(),
 	))
 }
 

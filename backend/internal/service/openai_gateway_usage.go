@@ -133,8 +133,8 @@ func openAIUsagePricingAt(input *OpenAIRecordUsageInput) time.Time {
 	return timezone.Now()
 }
 
-func groupBillsOpenAIFastAtStandard(apiKey *APIKey, account *Account, serviceTier string) bool {
-	if apiKey == nil || apiKey.Group == nil || !apiKey.Group.FreeOpenAIFast {
+func groupBillsOpenAIFastAtStandard(apiKey *APIKey, account *Account, serviceTier string, pricingAt time.Time) bool {
+	if apiKey == nil || apiKey.Group == nil {
 		return false
 	}
 	if account == nil || !account.IsOpenAI() {
@@ -145,7 +145,9 @@ func groupBillsOpenAIFastAtStandard(apiKey *APIKey, account *Account, serviceTie
 	}
 	switch normalizeBillingServiceTier(serviceTier) {
 	case "priority", "fast":
-		return true
+		return apiKey.Group.FreeOpenAIFastAt(pricingAt)
+	case "ultrafast":
+		return apiKey.Group.FreeOpenAIUltrafastAt(pricingAt)
 	default:
 		return false
 	}
@@ -196,7 +198,16 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 	if !isGrokVideoUsageResult(result, nil) {
 		ApplyOpenAIImageBillingResolution(result)
 	}
-	logServiceTierBillingDowngrade("service.openai_gateway", account, result.RequestID, ApplyOpenAIServiceTierBillingResolution(billingAccount, result))
+	chiyi := resolveChiyiSpeedDecision(billingAccount, result)
+	if chiyi.Follow {
+		result.ServiceTier = optionalTrimmedStringPtr(chiyi.Tier)
+	} else {
+		logServiceTierBillingDowngrade("service.openai_gateway", account, result.RequestID, ApplyOpenAIServiceTierBillingResolution(billingAccount, result))
+	}
+	var speedMultiplierOverride *float64
+	if chiyi.Follow {
+		speedMultiplierOverride = chiyi.Multiplier
+	}
 
 	// OpenAI input_tokens 是总输入，包含缓存读取和缓存写入明细。
 	// 将三类 token 拆成互斥桶，避免缓存写入同时按普通输入和 cache_write 重复计费。
@@ -260,7 +271,18 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		longContextBillingGate,
 		modelLongContextExempt,
 		pricingAt,
+		speedMultiplierOverride,
 	)
+	if errors.Is(err, errChiyiSpeedCostRange) && chiyi.Follow {
+		one := 1.0
+		speedMultiplierOverride = &one
+		chiyi.Metadata.Status, chiyi.Metadata.Issue = "invalid", "cost_out_of_range"
+		serviceTier, result.ServiceTier = "", nil
+		cost, err = s.calculateOpenAIRecordUsageCost(ctx, result, apiKey, billingModels,
+			multiplier, imageMultiplier, videoMultiplier, baseMultiplier, tokens, "",
+			longContextBillingGate, modelLongContextExempt, pricingAt, speedMultiplierOverride)
+	}
+	pricingAvailable := err == nil
 	if err != nil {
 		if !isUsagePricingUnavailableError(err) {
 			return err
@@ -292,7 +314,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 			responseModels := s.filterCNProviderBillingModelCandidates(ctx, account, apiKey, usageBillingModelCandidates(responseModel))
 			responseCost, responseErr := s.calculateOpenAIRecordUsageCost(
 				ctx, result, apiKey, responseModels, multiplier, imageMultiplier,
-				videoMultiplier, baseMultiplier, tokens, serviceTier, longContextBillingGate, modelLongContextExempt, pricingAt,
+				videoMultiplier, baseMultiplier, tokens, serviceTier, longContextBillingGate, modelLongContextExempt, pricingAt, speedMultiplierOverride,
 			)
 			// 基线定价源以 baselineBillingModel 为准：它正是 calculateOpenAIRecordUsageCost
 			// 内部做渠道定价判断时使用的模型，且"首候选有渠道价"必然意味着首候选就是实际
@@ -310,7 +332,19 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 	// Free Fast changes only the customer charge. Keep priority TotalCost and
 	// service_tier for upstream accounting, but evaluate ActualCost once more at
 	// the Standard tier using the same channel, peak, and long-context policy.
-	if groupBillsOpenAIFastAtStandard(apiKey, billingAccount, serviceTier) {
+	freeServiceTier := false
+	if chiyi.Metadata != nil && chiyi.Follow && pricingAvailable && cost.BillingMode == string(BillingModeToken) {
+		chiyi.Metadata.Applied = true
+		chiyi.Metadata.CustomerMultiplier = speedMultiplierOverride
+		freeServiceTier = chiyi.Metadata.Status == "valid" && chiyi.Metadata.Billing == "free" &&
+			(serviceTier == "priority" || serviceTier == "ultrafast")
+	}
+	var freeSpeedOverride *float64
+	if chiyi.Follow {
+		one := 1.0
+		freeSpeedOverride = &one
+	}
+	if groupBillsOpenAIFastAtStandard(apiKey, billingAccount, serviceTier, pricingAt) {
 		standardCost, standardErr := s.calculateOpenAIRecordUsageCost(
 			ctx,
 			result,
@@ -325,6 +359,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 			longContextBillingGate,
 			modelLongContextExempt,
 			pricingAt,
+			freeSpeedOverride,
 		)
 		if standardErr != nil && !isUsagePricingUnavailableError(standardErr) {
 			return standardErr
@@ -333,6 +368,10 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		// usage row instead of dropping it on the Standard re-evaluation.
 		if standardErr == nil && cost != nil && standardCost != nil {
 			cost.ActualCost = standardCost.ActualCost
+			freeServiceTier = true
+			if chiyi.Metadata != nil && chiyi.Metadata.Applied {
+				chiyi.Metadata.CustomerMultiplier = freeSpeedOverride
+			}
 		}
 	}
 
@@ -401,6 +440,9 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		UpstreamResponseModel:    optionalTrimmedStringPtr(result.UpstreamResponseModel),
 		UpstreamModelMismatch:    upstreamModelMismatch(sentModel, result.UpstreamResponseModel),
 		ServiceTier:              result.ServiceTier,
+		FreeServiceTier:          freeServiceTier,
+		UpstreamServiceTier:      usageUpstreamServiceTier(result.UpstreamResponseServiceTier),
+		UpstreamSpeedMetadata:    chiyi.Metadata,
 		ReasoningEffort:          result.ReasoningEffort,
 		RequestedReasoningEffort: coalesceRequestedReasoningEffort(result.RequestedReasoningEffort, result.ReasoningEffort),
 		InboundEndpoint:          optionalTrimmedStringPtr(input.InboundEndpoint),
@@ -500,6 +542,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 			account.ID, *apiKey.GroupID, result.UpstreamModel, result.Model,
 			tokens, cost.TotalCost, pricingAt,
 			accountStatsLongContextPricingEnabled(longContextBillingGate) && !modelLongContextExempt, 1,
+			speedMultiplierOverride,
 		)
 	}
 
@@ -527,6 +570,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		RequestPayloadHash:         resolveUsageBillingPayloadFingerprint(ctx, input.RequestPayloadHash),
 		IsSubscriptionBill:         isSubscriptionBilling && !simpleModeKeyRateLimitOnly,
 		AccountRateMultiplier:      accountRateMultiplier,
+		AccountQuotaCostOverride:   chiyiAccountQuotaCost(chiyi, usageLog, accountRateMultiplier),
 		APIKeyService:              input.APIKeyService,
 		Platform:                   quotaPlatform,
 		SimpleModeKeyRateLimitOnly: simpleModeKeyRateLimitOnly,
@@ -600,7 +644,12 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCost(
 	longContextBillingGate *bool,
 	modelLongContextExempt bool,
 	pricingAt time.Time,
+	speedOverrides ...*float64,
 ) (*CostBreakdown, error) {
+	var speedOverride *float64
+	if len(speedOverrides) > 0 {
+		speedOverride = speedOverrides[0]
+	}
 	billingModel := firstUsageBillingModel(billingModels)
 	if result != nil && result.WebSearchCalls > 0 {
 		// Codex alpha/search 网页搜索按次计费：上游不返回 usage/token 字段，单价只取
@@ -660,6 +709,7 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageCost(
 				optionalStringValue(result.ReasoningEffort),
 				longContextBillingGate,
 				modelLongContextExempt,
+				speedOverride,
 			)
 			if err == nil {
 				tokenCost = cost
@@ -755,11 +805,15 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageTokenCost(
 	reasoningEffort string,
 	longContextBillingGate *bool,
 	modelLongContextExempt bool,
+	speedOverride *float64,
 ) (*CostBreakdown, error) {
 	input := CostInput{
 		Ctx: ctx, Model: billingModel, Tokens: tokens, RequestCount: 1, RateMultiplier: multiplier,
 		PricingAt: pricingAt, ServiceTier: serviceTier, LongContextBillingEnabled: longContextBillingGate,
 		DisableModelLongContextPricing: modelLongContextExempt,
+	}
+	if speedOverride != nil {
+		input.ServiceTier = ""
 	}
 	if s.resolver != nil && apiKey.Group != nil {
 		input.GroupID = &apiKey.Group.ID
@@ -767,7 +821,19 @@ func (s *OpenAIGatewayService) calculateOpenAIRecordUsageTokenCost(
 		input.ReasoningEffort = reasoningEffort
 		input.Resolver = s.resolver
 	}
-	return s.billingService.CalculateCostUnified(input)
+	cost, err := s.billingService.CalculateCostUnified(input)
+	if err != nil {
+		return nil, err
+	}
+	if cost != nil && cost.BillingMode == "" {
+		// Legacy model-card pricing does not fill BillingMode. This helper
+		// is the token path; explicit per-request/image modes remain intact.
+		cost.BillingMode = string(BillingModeToken)
+	}
+	if err := applyTokenSpeedMultiplier(cost, speedOverride); err != nil {
+		return nil, err
+	}
+	return cost, nil
 }
 
 func (s *OpenAIGatewayService) calculateOpenAIImageCost(

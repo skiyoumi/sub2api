@@ -401,6 +401,9 @@ func sanitizeGroupOpenAIFast(group *Group) {
 			group.ForceOpenAIFast = false
 			group.ForceOpenAIUltrafast = false
 			group.FreeOpenAIFast = false
+			group.FreeOpenAIFastTimeRanges = []DailyTimeRange{}
+			group.FreeOpenAIUltrafast = false
+			group.FreeOpenAIUltrafastTimeRanges = []DailyTimeRange{}
 		}
 	}
 }
@@ -659,6 +662,9 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 		ForceOpenAIFast:                 input.ForceOpenAIFast,
 		ForceOpenAIUltrafast:            input.ForceOpenAIUltrafast,
 		FreeOpenAIFast:                  input.FreeOpenAIFast,
+		FreeOpenAIFastTimeRanges:        cloneFreeOpenAIFastTimeRanges(input.FreeOpenAIFastTimeRanges),
+		FreeOpenAIUltrafast:             input.FreeOpenAIUltrafast,
+		FreeOpenAIUltrafastTimeRanges:   cloneFreeOpenAIFastTimeRanges(input.FreeOpenAIUltrafastTimeRanges),
 		RequireOAuthOnly:                input.RequireOAuthOnly,
 		RequirePrivacySet:               input.RequirePrivacySet,
 		DefaultMappedModel:              input.DefaultMappedModel,
@@ -674,6 +680,12 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 	}
 	sanitizeGroupMessagesDispatchFields(group)
 	sanitizeGroupOpenAIFast(group)
+	if err := ValidateFreeOpenAIFastTimeRanges(group.FreeOpenAIFastTimeRanges); err != nil {
+		return nil, infraerrors.BadRequest("INVALID_FREE_OPENAI_FAST_TIME_RANGES", err.Error())
+	}
+	if err := ValidateFreeOpenAIFastTimeRanges(group.FreeOpenAIUltrafastTimeRanges); err != nil {
+		return nil, infraerrors.BadRequest("INVALID_FREE_OPENAI_ULTRAFAST_TIME_RANGES", err.Error())
+	}
 	if group.Platform != PlatformOpenAI && group.Platform != PlatformComposite {
 		group.AllowLive = false
 	}
@@ -1056,6 +1068,23 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	}
 	if input.FreeOpenAIFast != nil {
 		group.FreeOpenAIFast = *input.FreeOpenAIFast
+	}
+	if input.FreeOpenAIFastTimeRanges != nil {
+		group.FreeOpenAIFastTimeRanges = cloneFreeOpenAIFastTimeRanges(*input.FreeOpenAIFastTimeRanges)
+	}
+	if input.FreeOpenAIUltrafast != nil {
+		group.FreeOpenAIUltrafast = *input.FreeOpenAIUltrafast
+	}
+	if input.FreeOpenAIUltrafastTimeRanges != nil {
+		group.FreeOpenAIUltrafastTimeRanges = cloneFreeOpenAIFastTimeRanges(*input.FreeOpenAIUltrafastTimeRanges)
+	}
+	if groupSupportsOpenAIFast(group.Platform) {
+		if err := ValidateFreeOpenAIFastTimeRanges(group.FreeOpenAIUltrafastTimeRanges); err != nil {
+			return nil, infraerrors.BadRequest("INVALID_FREE_OPENAI_ULTRAFAST_TIME_RANGES", err.Error())
+		}
+		if err := ValidateFreeOpenAIFastTimeRanges(group.FreeOpenAIFastTimeRanges); err != nil {
+			return nil, infraerrors.BadRequest("INVALID_FREE_OPENAI_FAST_TIME_RANGES", err.Error())
+		}
 	}
 	if input.RequireOAuthOnly != nil {
 		group.RequireOAuthOnly = *input.RequireOAuthOnly

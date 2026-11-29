@@ -154,6 +154,12 @@ const (
 	FieldProfitMinMargin = "profit_min_margin"
 	// FieldProfitSafetyBuffer holds the string denoting the profit_safety_buffer field in the database.
 	FieldProfitSafetyBuffer = "profit_safety_buffer"
+	// FieldFreeOpenaiFastTimeRanges holds the string denoting the free_openai_fast_time_ranges field in the database.
+	FieldFreeOpenaiFastTimeRanges = "free_openai_fast_time_ranges"
+	// FieldFreeOpenaiUltrafast holds the string denoting the free_openai_ultrafast field in the database.
+	FieldFreeOpenaiUltrafast = "free_openai_ultrafast"
+	// FieldFreeOpenaiUltrafastTimeRanges holds the string denoting the free_openai_ultrafast_time_ranges field in the database.
+	FieldFreeOpenaiUltrafastTimeRanges = "free_openai_ultrafast_time_ranges"
 	// EdgeAPIKeys holds the string denoting the api_keys edge name in mutations.
 	EdgeAPIKeys = "api_keys"
 	// EdgeRedeemCodes holds the string denoting the redeem_codes edge name in mutations.
@@ -298,6 +304,9 @@ var Columns = []string{
 	FieldProfitControlEnabled,
 	FieldProfitMinMargin,
 	FieldProfitSafetyBuffer,
+	FieldFreeOpenaiFastTimeRanges,
+	FieldFreeOpenaiUltrafast,
+	FieldFreeOpenaiUltrafastTimeRanges,
 }
 
 var (
@@ -449,6 +458,12 @@ var (
 	DefaultProfitMinMargin float64
 	// DefaultProfitSafetyBuffer holds the default value on creation for the "profit_safety_buffer" field.
 	DefaultProfitSafetyBuffer float64
+	// DefaultFreeOpenaiFastTimeRanges holds the default value on creation for the "free_openai_fast_time_ranges" field.
+	DefaultFreeOpenaiFastTimeRanges []domain.DailyTimeRange
+	// DefaultFreeOpenaiUltrafast holds the default value on creation for the "free_openai_ultrafast" field.
+	DefaultFreeOpenaiUltrafast bool
+	// DefaultFreeOpenaiUltrafastTimeRanges holds the default value on creation for the "free_openai_ultrafast_time_ranges" field.
+	DefaultFreeOpenaiUltrafastTimeRanges []domain.DailyTimeRange
 )
 
 // OrderOption defines the ordering options for the Group queries.
@@ -757,6 +772,11 @@ func ByProfitMinMargin(opts ...sql.OrderTermOption) OrderOption {
 // ByProfitSafetyBuffer orders the results by the profit_safety_buffer field.
 func ByProfitSafetyBuffer(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldProfitSafetyBuffer, opts...).ToFunc()
+}
+
+// ByFreeOpenaiUltrafast orders the results by the free_openai_ultrafast field.
+func ByFreeOpenaiUltrafast(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFreeOpenaiUltrafast, opts...).ToFunc()
 }
 
 // ByAPIKeysCount orders the results by api_keys count.

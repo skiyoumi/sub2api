@@ -255,6 +255,94 @@ describe("GroupsView OpenAI forced service tier", () => {
     wrapper.unmount();
   });
 
+  it("saves an enabled group without ranges as all-day Free Fast", async () => {
+    const wrapper = await openEditDialog({ ...sourceGroup, free_openai_fast: true });
+    expect(wrapper.find('[data-testid="free-fast-all-day"]').exists()).toBe(true);
+    expect(await submit(wrapper)).toMatchObject({ free_openai_fast: true, free_openai_fast_time_ranges: [] });
+    wrapper.unmount();
+  });
+
+  it("loads and adds windows without changing the source group", async () => {
+    const group = { ...sourceGroup, free_openai_fast: true, free_openai_fast_time_ranges: [{ start: "09:00", end: "11:00" }] };
+    const wrapper = await openEditDialog(group);
+    const start = wrapper.findAll('input[type="time"]')[0];
+    expect((start.element as HTMLInputElement).value).toBe("09:00");
+    await start.setValue("08:00");
+    expect(group.free_openai_fast_time_ranges[0].start).toBe("09:00");
+    await wrapper.get('[data-testid="add-free-fast-time-range"]').trigger("click");
+    const inputs = wrapper.findAll('input[type="time"]');
+    await inputs[2].setValue("22:00");
+    await inputs[3].setValue("02:00");
+    expect(wrapper.text()).toContain("admin.groups.openaiFast.crossMidnight");
+    expect(await submit(wrapper)).toMatchObject({
+      free_openai_fast_time_ranges: [{ start: "08:00", end: "11:00" }, { start: "22:00", end: "02:00" }],
+    });
+    wrapper.unmount();
+  });
+
+  it("removing the final window explicitly restores all-day mode", async () => {
+    const wrapper = await openEditDialog({ ...sourceGroup, free_openai_fast: true, free_openai_fast_time_ranges: [{ start: "09:00", end: "11:00" }] });
+    await wrapper.get('[data-testid="remove-free-fast-time-range"]').trigger("click");
+    expect(wrapper.find('[data-testid="free-fast-all-day"]').exists()).toBe(true);
+    expect(await submit(wrapper)).toMatchObject({ free_openai_fast_time_ranges: [] });
+    wrapper.unmount();
+  });
+
+  it("rejects incomplete or equal windows instead of silently applying all-day mode", async () => {
+    const wrapper = await openEditDialog({ ...sourceGroup, free_openai_fast: true });
+    await wrapper.get('[data-testid="add-free-fast-time-range"]').trigger("click");
+    await wrapper.get("#edit-group-form").trigger("submit");
+    await flushPromises();
+    expect(updateGroup).not.toHaveBeenCalled();
+    const inputs = wrapper.findAll('input[type="time"]');
+    await inputs[0].setValue("09:00");
+    await inputs[1].setValue("09:00");
+    await wrapper.get("#edit-group-form").trigger("submit");
+    await flushPromises();
+    expect(updateGroup).not.toHaveBeenCalled();
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it("retains the schedule while turning Free Fast off", async () => {
+    const ranges = [{ start: "22:00", end: "02:00" }];
+    const wrapper = await openEditDialog({ ...sourceGroup, free_openai_fast: true, free_openai_fast_time_ranges: ranges });
+    await wrapper.get('[data-testid="edit-free-openai-fast"]').trigger("click");
+    expect(await submit(wrapper)).toMatchObject({ free_openai_fast: false, free_openai_fast_time_ranges: ranges });
+    wrapper.unmount();
+  });
+
+  it("creates an OpenAI group with multiple daily windows", async () => {
+    listGroups.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20, pages: 0 });
+    createGroup.mockResolvedValue({});
+    const wrapper = mountView();
+    await flushPromises();
+    const createButton = wrapper.findAll("button").find((button) => button.text() === "admin.groups.createGroup");
+    expect(createButton).toBeTruthy();
+    await createButton!.trigger("click");
+    await wrapper.get('[data-tour="group-form-name"]').setValue("Scheduled Fast");
+    const platform = wrapper.get('#create-group-form').findComponent({ name: "Select" });
+    platform.vm.$emit("update:modelValue", "openai");
+    await flushPromises();
+    await wrapper.get('[data-testid="create-free-openai-fast"]').trigger("click");
+    expect(wrapper.find('[data-testid="free-fast-all-day"]').exists()).toBe(true);
+    await wrapper.get('[data-testid="add-free-fast-time-range"]').trigger("click");
+    let inputs = wrapper.findAll('input[type="time"]');
+    await inputs[0].setValue("09:00");
+    await inputs[1].setValue("11:00");
+    await wrapper.get('[data-testid="add-free-fast-time-range"]').trigger("click");
+    inputs = wrapper.findAll('input[type="time"]');
+    await inputs[2].setValue("22:00");
+    await inputs[3].setValue("02:00");
+    await wrapper.get('#create-group-form').trigger("submit");
+    await flushPromises();
+    expect(createGroup).toHaveBeenCalledWith(expect.objectContaining({
+      free_openai_fast: true,
+      free_openai_fast_time_ranges: [{ start: "09:00", end: "11:00" }, { start: "22:00", end: "02:00" }],
+    }));
+    wrapper.unmount();
+  });
+
   it.each([
     [{ force_openai_fast: true, force_openai_ultrafast: false }],
     [{ force_openai_fast: false, force_openai_ultrafast: true }],
@@ -266,6 +354,20 @@ describe("GroupsView OpenAI forced service tier", () => {
     expect(isOn(wrapper, "ultrafast")).toBe(flags.force_openai_ultrafast);
     expect(await submit(wrapper)).toMatchObject(flags);
 
+    wrapper.unmount();
+  });
+
+  it("configures free Ultrafast independently with daily time ranges", async () => {
+    const wrapper = await openEditDialog({ ...sourceGroup, free_openai_fast: false });
+    await wrapper.get('[data-testid="edit-free-openai-ultrafast"]').trigger("click");
+    await wrapper.get('[data-testid="add-free-fast-time-range"]').trigger("click");
+    const inputs = wrapper.findAll('input[type="time"]');
+    await inputs[0].setValue("22:00");
+    await inputs[1].setValue("02:00");
+    expect(await submit(wrapper)).toMatchObject({
+      free_openai_fast: false, free_openai_ultrafast: true,
+      free_openai_ultrafast_time_ranges: [{ start: "22:00", end: "02:00" }],
+    });
     wrapper.unmount();
   });
 

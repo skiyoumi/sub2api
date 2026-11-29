@@ -940,6 +940,32 @@ func (_c *GroupCreate) SetNillableProfitSafetyBuffer(v *float64) *GroupCreate {
 	return _c
 }
 
+// SetFreeOpenaiFastTimeRanges sets the "free_openai_fast_time_ranges" field.
+func (_c *GroupCreate) SetFreeOpenaiFastTimeRanges(v []domain.DailyTimeRange) *GroupCreate {
+	_c.mutation.SetFreeOpenaiFastTimeRanges(v)
+	return _c
+}
+
+// SetFreeOpenaiUltrafast sets the "free_openai_ultrafast" field.
+func (_c *GroupCreate) SetFreeOpenaiUltrafast(v bool) *GroupCreate {
+	_c.mutation.SetFreeOpenaiUltrafast(v)
+	return _c
+}
+
+// SetNillableFreeOpenaiUltrafast sets the "free_openai_ultrafast" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableFreeOpenaiUltrafast(v *bool) *GroupCreate {
+	if v != nil {
+		_c.SetFreeOpenaiUltrafast(*v)
+	}
+	return _c
+}
+
+// SetFreeOpenaiUltrafastTimeRanges sets the "free_openai_ultrafast_time_ranges" field.
+func (_c *GroupCreate) SetFreeOpenaiUltrafastTimeRanges(v []domain.DailyTimeRange) *GroupCreate {
+	_c.mutation.SetFreeOpenaiUltrafastTimeRanges(v)
+	return _c
+}
+
 // AddAPIKeyIDs adds the "api_keys" edge to the APIKey entity by IDs.
 func (_c *GroupCreate) AddAPIKeyIDs(ids ...int64) *GroupCreate {
 	_c.mutation.AddAPIKeyIDs(ids...)
@@ -1257,6 +1283,18 @@ func (_c *GroupCreate) defaults() error {
 		v := group.DefaultProfitSafetyBuffer
 		_c.mutation.SetProfitSafetyBuffer(v)
 	}
+	if _, ok := _c.mutation.FreeOpenaiFastTimeRanges(); !ok {
+		v := group.DefaultFreeOpenaiFastTimeRanges
+		_c.mutation.SetFreeOpenaiFastTimeRanges(v)
+	}
+	if _, ok := _c.mutation.FreeOpenaiUltrafast(); !ok {
+		v := group.DefaultFreeOpenaiUltrafast
+		_c.mutation.SetFreeOpenaiUltrafast(v)
+	}
+	if _, ok := _c.mutation.FreeOpenaiUltrafastTimeRanges(); !ok {
+		v := group.DefaultFreeOpenaiUltrafastTimeRanges
+		_c.mutation.SetFreeOpenaiUltrafastTimeRanges(v)
+	}
 	return nil
 }
 
@@ -1472,6 +1510,15 @@ func (_c *GroupCreate) check() error {
 	}
 	if _, ok := _c.mutation.ProfitSafetyBuffer(); !ok {
 		return &ValidationError{Name: "profit_safety_buffer", err: errors.New(`ent: missing required field "Group.profit_safety_buffer"`)}
+	}
+	if _, ok := _c.mutation.FreeOpenaiFastTimeRanges(); !ok {
+		return &ValidationError{Name: "free_openai_fast_time_ranges", err: errors.New(`ent: missing required field "Group.free_openai_fast_time_ranges"`)}
+	}
+	if _, ok := _c.mutation.FreeOpenaiUltrafast(); !ok {
+		return &ValidationError{Name: "free_openai_ultrafast", err: errors.New(`ent: missing required field "Group.free_openai_ultrafast"`)}
+	}
+	if _, ok := _c.mutation.FreeOpenaiUltrafastTimeRanges(); !ok {
+		return &ValidationError{Name: "free_openai_ultrafast_time_ranges", err: errors.New(`ent: missing required field "Group.free_openai_ultrafast_time_ranges"`)}
 	}
 	return nil
 }
@@ -1775,6 +1822,18 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ProfitSafetyBuffer(); ok {
 		_spec.SetField(group.FieldProfitSafetyBuffer, field.TypeFloat64, value)
 		_node.ProfitSafetyBuffer = value
+	}
+	if value, ok := _c.mutation.FreeOpenaiFastTimeRanges(); ok {
+		_spec.SetField(group.FieldFreeOpenaiFastTimeRanges, field.TypeJSON, value)
+		_node.FreeOpenaiFastTimeRanges = value
+	}
+	if value, ok := _c.mutation.FreeOpenaiUltrafast(); ok {
+		_spec.SetField(group.FieldFreeOpenaiUltrafast, field.TypeBool, value)
+		_node.FreeOpenaiUltrafast = value
+	}
+	if value, ok := _c.mutation.FreeOpenaiUltrafastTimeRanges(); ok {
+		_spec.SetField(group.FieldFreeOpenaiUltrafastTimeRanges, field.TypeJSON, value)
+		_node.FreeOpenaiUltrafastTimeRanges = value
 	}
 	if nodes := _c.mutation.APIKeysIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -3021,6 +3080,42 @@ func (u *GroupUpsert) UpdateProfitSafetyBuffer() *GroupUpsert {
 // AddProfitSafetyBuffer adds v to the "profit_safety_buffer" field.
 func (u *GroupUpsert) AddProfitSafetyBuffer(v float64) *GroupUpsert {
 	u.Add(group.FieldProfitSafetyBuffer, v)
+	return u
+}
+
+// SetFreeOpenaiFastTimeRanges sets the "free_openai_fast_time_ranges" field.
+func (u *GroupUpsert) SetFreeOpenaiFastTimeRanges(v []domain.DailyTimeRange) *GroupUpsert {
+	u.Set(group.FieldFreeOpenaiFastTimeRanges, v)
+	return u
+}
+
+// UpdateFreeOpenaiFastTimeRanges sets the "free_openai_fast_time_ranges" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateFreeOpenaiFastTimeRanges() *GroupUpsert {
+	u.SetExcluded(group.FieldFreeOpenaiFastTimeRanges)
+	return u
+}
+
+// SetFreeOpenaiUltrafast sets the "free_openai_ultrafast" field.
+func (u *GroupUpsert) SetFreeOpenaiUltrafast(v bool) *GroupUpsert {
+	u.Set(group.FieldFreeOpenaiUltrafast, v)
+	return u
+}
+
+// UpdateFreeOpenaiUltrafast sets the "free_openai_ultrafast" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateFreeOpenaiUltrafast() *GroupUpsert {
+	u.SetExcluded(group.FieldFreeOpenaiUltrafast)
+	return u
+}
+
+// SetFreeOpenaiUltrafastTimeRanges sets the "free_openai_ultrafast_time_ranges" field.
+func (u *GroupUpsert) SetFreeOpenaiUltrafastTimeRanges(v []domain.DailyTimeRange) *GroupUpsert {
+	u.Set(group.FieldFreeOpenaiUltrafastTimeRanges, v)
+	return u
+}
+
+// UpdateFreeOpenaiUltrafastTimeRanges sets the "free_openai_ultrafast_time_ranges" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateFreeOpenaiUltrafastTimeRanges() *GroupUpsert {
+	u.SetExcluded(group.FieldFreeOpenaiUltrafastTimeRanges)
 	return u
 }
 
@@ -4343,6 +4438,48 @@ func (u *GroupUpsertOne) AddProfitSafetyBuffer(v float64) *GroupUpsertOne {
 func (u *GroupUpsertOne) UpdateProfitSafetyBuffer() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateProfitSafetyBuffer()
+	})
+}
+
+// SetFreeOpenaiFastTimeRanges sets the "free_openai_fast_time_ranges" field.
+func (u *GroupUpsertOne) SetFreeOpenaiFastTimeRanges(v []domain.DailyTimeRange) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetFreeOpenaiFastTimeRanges(v)
+	})
+}
+
+// UpdateFreeOpenaiFastTimeRanges sets the "free_openai_fast_time_ranges" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateFreeOpenaiFastTimeRanges() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateFreeOpenaiFastTimeRanges()
+	})
+}
+
+// SetFreeOpenaiUltrafast sets the "free_openai_ultrafast" field.
+func (u *GroupUpsertOne) SetFreeOpenaiUltrafast(v bool) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetFreeOpenaiUltrafast(v)
+	})
+}
+
+// UpdateFreeOpenaiUltrafast sets the "free_openai_ultrafast" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateFreeOpenaiUltrafast() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateFreeOpenaiUltrafast()
+	})
+}
+
+// SetFreeOpenaiUltrafastTimeRanges sets the "free_openai_ultrafast_time_ranges" field.
+func (u *GroupUpsertOne) SetFreeOpenaiUltrafastTimeRanges(v []domain.DailyTimeRange) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetFreeOpenaiUltrafastTimeRanges(v)
+	})
+}
+
+// UpdateFreeOpenaiUltrafastTimeRanges sets the "free_openai_ultrafast_time_ranges" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateFreeOpenaiUltrafastTimeRanges() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateFreeOpenaiUltrafastTimeRanges()
 	})
 }
 
@@ -5831,6 +5968,48 @@ func (u *GroupUpsertBulk) AddProfitSafetyBuffer(v float64) *GroupUpsertBulk {
 func (u *GroupUpsertBulk) UpdateProfitSafetyBuffer() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateProfitSafetyBuffer()
+	})
+}
+
+// SetFreeOpenaiFastTimeRanges sets the "free_openai_fast_time_ranges" field.
+func (u *GroupUpsertBulk) SetFreeOpenaiFastTimeRanges(v []domain.DailyTimeRange) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetFreeOpenaiFastTimeRanges(v)
+	})
+}
+
+// UpdateFreeOpenaiFastTimeRanges sets the "free_openai_fast_time_ranges" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateFreeOpenaiFastTimeRanges() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateFreeOpenaiFastTimeRanges()
+	})
+}
+
+// SetFreeOpenaiUltrafast sets the "free_openai_ultrafast" field.
+func (u *GroupUpsertBulk) SetFreeOpenaiUltrafast(v bool) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetFreeOpenaiUltrafast(v)
+	})
+}
+
+// UpdateFreeOpenaiUltrafast sets the "free_openai_ultrafast" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateFreeOpenaiUltrafast() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateFreeOpenaiUltrafast()
+	})
+}
+
+// SetFreeOpenaiUltrafastTimeRanges sets the "free_openai_ultrafast_time_ranges" field.
+func (u *GroupUpsertBulk) SetFreeOpenaiUltrafastTimeRanges(v []domain.DailyTimeRange) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetFreeOpenaiUltrafastTimeRanges(v)
+	})
+}
+
+// UpdateFreeOpenaiUltrafastTimeRanges sets the "free_openai_ultrafast_time_ranges" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateFreeOpenaiUltrafastTimeRanges() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateFreeOpenaiUltrafastTimeRanges()
 	})
 }
 

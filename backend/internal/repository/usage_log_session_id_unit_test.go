@@ -30,7 +30,7 @@ func newSessionIDUsageLog(sessionID *string) *service.UsageLog {
 
 // TestPrepareUsageLogInsert_SessionIDArgWiring pins the session_id column to the
 // arg slice / arg-type table so the five INSERT column lists stay in sync. session_id
-// is immediately before native_compaction_v2; created_at is always last.
+// is immediately before native_compaction_v2; free_service_tier follows created_at.
 func TestPrepareUsageLogInsert_SessionIDArgWiring(t *testing.T) {
 	sessionID := "sess-persisted-123"
 	prepared := prepareUsageLogInsert(newSessionIDUsageLog(&sessionID))
@@ -38,16 +38,15 @@ func TestPrepareUsageLogInsert_SessionIDArgWiring(t *testing.T) {
 	require.Len(t, prepared.args, len(usageLogInsertArgTypes),
 		"prepared args must match the arg-type table length")
 
-	// created_at is last; native_compaction_v2 is penultimate; session_id precedes it.
-	sessionArg := prepared.args[len(prepared.args)-5]
+	sessionArg := prepared.args[usageLogArgIndex(t, "session_id")]
 	ns, ok := sessionArg.(sql.NullString)
 	require.True(t, ok, "session_id arg should be a sql.NullString, got %T", sessionArg)
 	require.True(t, ns.Valid)
 	require.Equal(t, sessionID, ns.String)
 
-	require.Equal(t, "text", usageLogInsertArgTypes[len(usageLogInsertArgTypes)-5],
+	require.Equal(t, "text", usageLogInsertArgTypes[usageLogArgIndex(t, "session_id")],
 		"session_id arg type must be text")
-	require.Equal(t, "boolean", usageLogInsertArgTypes[len(usageLogInsertArgTypes)-4],
+	require.Equal(t, "boolean", usageLogInsertArgTypes[usageLogArgIndex(t, "native_compaction_v2")],
 		"native_compaction_v2 arg type must be boolean")
 }
 
@@ -55,14 +54,14 @@ func TestPrepareUsageLogInsert_SessionIDArgWiring(t *testing.T) {
 // persisted as SQL NULL rather than an empty string.
 func TestPrepareUsageLogInsert_SessionIDNullWhenAbsent(t *testing.T) {
 	prepared := prepareUsageLogInsert(newSessionIDUsageLog(nil))
-	sessionArg := prepared.args[len(prepared.args)-5]
+	sessionArg := prepared.args[usageLogArgIndex(t, "session_id")]
 	ns, ok := sessionArg.(sql.NullString)
 	require.True(t, ok, "session_id arg should be a sql.NullString, got %T", sessionArg)
 	require.False(t, ns.Valid, "absent session id must be NULL, not empty string")
 
 	empty := ""
 	preparedEmpty := prepareUsageLogInsert(newSessionIDUsageLog(&empty))
-	nsEmpty := preparedEmpty.args[len(preparedEmpty.args)-5].(sql.NullString)
+	nsEmpty := preparedEmpty.args[usageLogArgIndex(t, "session_id")].(sql.NullString)
 	require.False(t, nsEmpty.Valid, "empty session id must also be NULL")
 }
 
@@ -120,4 +119,20 @@ func TestUsageLogInsertQueries_IncludeSessionID(t *testing.T) {
 	bestEffortQuery, bestEffortArgs := buildUsageLogBestEffortInsertQuery([]usageLogInsertPrepared{prepared})
 	require.Contains(t, bestEffortQuery, "session_id")
 	require.Len(t, bestEffortArgs, len(prepared.args))
+}
+
+func TestUsageLogFreeTierArgWiring(t *testing.T) {
+	log := newSessionIDUsageLog(nil)
+	log.FreeServiceTier = true
+	prepared := prepareUsageLogInsert(log)
+	require.Equal(t, true, prepared.args[usageLogArgIndex(t, "free_service_tier")])
+	require.Equal(t, "boolean", usageLogInsertArgTypes[usageLogArgIndex(t, "free_service_tier")])
+	require.Contains(t, usageLogSelectColumns, "free_service_tier")
+	key := usageLogBatchKey(log.RequestID, log.APIKeyID)
+	query, args := buildUsageLogBatchInsertQuery([]string{key}, map[string]usageLogInsertPrepared{key: prepared})
+	require.Equal(t, 3, strings.Count(query, "free_service_tier"))
+	require.Equal(t, true, args[1+usageLogArgIndex(t, "free_service_tier")])
+	query, args = buildUsageLogBestEffortInsertQuery([]usageLogInsertPrepared{prepared})
+	require.Equal(t, 3, strings.Count(query, "free_service_tier"))
+	require.Equal(t, true, args[usageLogArgIndex(t, "free_service_tier")])
 }

@@ -464,6 +464,7 @@ export default {
     serviceTier: '服务档位',
     serviceTierPriority: 'Fast',
     serviceTierUltrafast: 'Ultrafast',
+    serviceTierFree: '免费',
     serviceTierFlex: 'Flex',
     serviceTierStandard: 'Standard',
     rate: '倍率',

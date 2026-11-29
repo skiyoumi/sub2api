@@ -22180,6 +22180,11 @@ type GroupMutation struct {
 	addprofit_min_margin                    *float64
 	profit_safety_buffer                    *float64
 	addprofit_safety_buffer                 *float64
+	free_openai_fast_time_ranges            *[]domain.DailyTimeRange
+	appendfree_openai_fast_time_ranges      []domain.DailyTimeRange
+	free_openai_ultrafast                   *bool
+	free_openai_ultrafast_time_ranges       *[]domain.DailyTimeRange
+	appendfree_openai_ultrafast_time_ranges []domain.DailyTimeRange
 	clearedFields                           map[string]struct{}
 	api_keys                                map[int64]struct{}
 	removedapi_keys                         map[int64]struct{}
@@ -25674,6 +25679,144 @@ func (m *GroupMutation) ResetProfitSafetyBuffer() {
 	m.addprofit_safety_buffer = nil
 }
 
+// SetFreeOpenaiFastTimeRanges sets the "free_openai_fast_time_ranges" field.
+func (m *GroupMutation) SetFreeOpenaiFastTimeRanges(dtr []domain.DailyTimeRange) {
+	m.free_openai_fast_time_ranges = &dtr
+	m.appendfree_openai_fast_time_ranges = nil
+}
+
+// FreeOpenaiFastTimeRanges returns the value of the "free_openai_fast_time_ranges" field in the mutation.
+func (m *GroupMutation) FreeOpenaiFastTimeRanges() (r []domain.DailyTimeRange, exists bool) {
+	v := m.free_openai_fast_time_ranges
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFreeOpenaiFastTimeRanges returns the old "free_openai_fast_time_ranges" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldFreeOpenaiFastTimeRanges(ctx context.Context) (v []domain.DailyTimeRange, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFreeOpenaiFastTimeRanges is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFreeOpenaiFastTimeRanges requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFreeOpenaiFastTimeRanges: %w", err)
+	}
+	return oldValue.FreeOpenaiFastTimeRanges, nil
+}
+
+// AppendFreeOpenaiFastTimeRanges adds dtr to the "free_openai_fast_time_ranges" field.
+func (m *GroupMutation) AppendFreeOpenaiFastTimeRanges(dtr []domain.DailyTimeRange) {
+	m.appendfree_openai_fast_time_ranges = append(m.appendfree_openai_fast_time_ranges, dtr...)
+}
+
+// AppendedFreeOpenaiFastTimeRanges returns the list of values that were appended to the "free_openai_fast_time_ranges" field in this mutation.
+func (m *GroupMutation) AppendedFreeOpenaiFastTimeRanges() ([]domain.DailyTimeRange, bool) {
+	if len(m.appendfree_openai_fast_time_ranges) == 0 {
+		return nil, false
+	}
+	return m.appendfree_openai_fast_time_ranges, true
+}
+
+// ResetFreeOpenaiFastTimeRanges resets all changes to the "free_openai_fast_time_ranges" field.
+func (m *GroupMutation) ResetFreeOpenaiFastTimeRanges() {
+	m.free_openai_fast_time_ranges = nil
+	m.appendfree_openai_fast_time_ranges = nil
+}
+
+// SetFreeOpenaiUltrafast sets the "free_openai_ultrafast" field.
+func (m *GroupMutation) SetFreeOpenaiUltrafast(b bool) {
+	m.free_openai_ultrafast = &b
+}
+
+// FreeOpenaiUltrafast returns the value of the "free_openai_ultrafast" field in the mutation.
+func (m *GroupMutation) FreeOpenaiUltrafast() (r bool, exists bool) {
+	v := m.free_openai_ultrafast
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFreeOpenaiUltrafast returns the old "free_openai_ultrafast" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldFreeOpenaiUltrafast(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFreeOpenaiUltrafast is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFreeOpenaiUltrafast requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFreeOpenaiUltrafast: %w", err)
+	}
+	return oldValue.FreeOpenaiUltrafast, nil
+}
+
+// ResetFreeOpenaiUltrafast resets all changes to the "free_openai_ultrafast" field.
+func (m *GroupMutation) ResetFreeOpenaiUltrafast() {
+	m.free_openai_ultrafast = nil
+}
+
+// SetFreeOpenaiUltrafastTimeRanges sets the "free_openai_ultrafast_time_ranges" field.
+func (m *GroupMutation) SetFreeOpenaiUltrafastTimeRanges(dtr []domain.DailyTimeRange) {
+	m.free_openai_ultrafast_time_ranges = &dtr
+	m.appendfree_openai_ultrafast_time_ranges = nil
+}
+
+// FreeOpenaiUltrafastTimeRanges returns the value of the "free_openai_ultrafast_time_ranges" field in the mutation.
+func (m *GroupMutation) FreeOpenaiUltrafastTimeRanges() (r []domain.DailyTimeRange, exists bool) {
+	v := m.free_openai_ultrafast_time_ranges
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFreeOpenaiUltrafastTimeRanges returns the old "free_openai_ultrafast_time_ranges" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldFreeOpenaiUltrafastTimeRanges(ctx context.Context) (v []domain.DailyTimeRange, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFreeOpenaiUltrafastTimeRanges is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFreeOpenaiUltrafastTimeRanges requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFreeOpenaiUltrafastTimeRanges: %w", err)
+	}
+	return oldValue.FreeOpenaiUltrafastTimeRanges, nil
+}
+
+// AppendFreeOpenaiUltrafastTimeRanges adds dtr to the "free_openai_ultrafast_time_ranges" field.
+func (m *GroupMutation) AppendFreeOpenaiUltrafastTimeRanges(dtr []domain.DailyTimeRange) {
+	m.appendfree_openai_ultrafast_time_ranges = append(m.appendfree_openai_ultrafast_time_ranges, dtr...)
+}
+
+// AppendedFreeOpenaiUltrafastTimeRanges returns the list of values that were appended to the "free_openai_ultrafast_time_ranges" field in this mutation.
+func (m *GroupMutation) AppendedFreeOpenaiUltrafastTimeRanges() ([]domain.DailyTimeRange, bool) {
+	if len(m.appendfree_openai_ultrafast_time_ranges) == 0 {
+		return nil, false
+	}
+	return m.appendfree_openai_ultrafast_time_ranges, true
+}
+
+// ResetFreeOpenaiUltrafastTimeRanges resets all changes to the "free_openai_ultrafast_time_ranges" field.
+func (m *GroupMutation) ResetFreeOpenaiUltrafastTimeRanges() {
+	m.free_openai_ultrafast_time_ranges = nil
+	m.appendfree_openai_ultrafast_time_ranges = nil
+}
+
 // AddAPIKeyIDs adds the "api_keys" edge to the APIKey entity by ids.
 func (m *GroupMutation) AddAPIKeyIDs(ids ...int64) {
 	if m.api_keys == nil {
@@ -26032,7 +26175,7 @@ func (m *GroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GroupMutation) Fields() []string {
-	fields := make([]string, 0, 69)
+	fields := make([]string, 0, 72)
 	if m.created_at != nil {
 		fields = append(fields, group.FieldCreatedAt)
 	}
@@ -26240,6 +26383,15 @@ func (m *GroupMutation) Fields() []string {
 	if m.profit_safety_buffer != nil {
 		fields = append(fields, group.FieldProfitSafetyBuffer)
 	}
+	if m.free_openai_fast_time_ranges != nil {
+		fields = append(fields, group.FieldFreeOpenaiFastTimeRanges)
+	}
+	if m.free_openai_ultrafast != nil {
+		fields = append(fields, group.FieldFreeOpenaiUltrafast)
+	}
+	if m.free_openai_ultrafast_time_ranges != nil {
+		fields = append(fields, group.FieldFreeOpenaiUltrafastTimeRanges)
+	}
 	return fields
 }
 
@@ -26386,6 +26538,12 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.ProfitMinMargin()
 	case group.FieldProfitSafetyBuffer:
 		return m.ProfitSafetyBuffer()
+	case group.FieldFreeOpenaiFastTimeRanges:
+		return m.FreeOpenaiFastTimeRanges()
+	case group.FieldFreeOpenaiUltrafast:
+		return m.FreeOpenaiUltrafast()
+	case group.FieldFreeOpenaiUltrafastTimeRanges:
+		return m.FreeOpenaiUltrafastTimeRanges()
 	}
 	return nil, false
 }
@@ -26533,6 +26691,12 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldProfitMinMargin(ctx)
 	case group.FieldProfitSafetyBuffer:
 		return m.OldProfitSafetyBuffer(ctx)
+	case group.FieldFreeOpenaiFastTimeRanges:
+		return m.OldFreeOpenaiFastTimeRanges(ctx)
+	case group.FieldFreeOpenaiUltrafast:
+		return m.OldFreeOpenaiUltrafast(ctx)
+	case group.FieldFreeOpenaiUltrafastTimeRanges:
+		return m.OldFreeOpenaiUltrafastTimeRanges(ctx)
 	}
 	return nil, fmt.Errorf("unknown Group field %s", name)
 }
@@ -27024,6 +27188,27 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetProfitSafetyBuffer(v)
+		return nil
+	case group.FieldFreeOpenaiFastTimeRanges:
+		v, ok := value.([]domain.DailyTimeRange)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFreeOpenaiFastTimeRanges(v)
+		return nil
+	case group.FieldFreeOpenaiUltrafast:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFreeOpenaiUltrafast(v)
+		return nil
+	case group.FieldFreeOpenaiUltrafastTimeRanges:
+		v, ok := value.([]domain.DailyTimeRange)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFreeOpenaiUltrafastTimeRanges(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Group field %s", name)
@@ -27742,6 +27927,15 @@ func (m *GroupMutation) ResetField(name string) error {
 		return nil
 	case group.FieldProfitSafetyBuffer:
 		m.ResetProfitSafetyBuffer()
+		return nil
+	case group.FieldFreeOpenaiFastTimeRanges:
+		m.ResetFreeOpenaiFastTimeRanges()
+		return nil
+	case group.FieldFreeOpenaiUltrafast:
+		m.ResetFreeOpenaiUltrafast()
+		return nil
+	case group.FieldFreeOpenaiUltrafastTimeRanges:
+		m.ResetFreeOpenaiUltrafastTimeRanges()
 		return nil
 	}
 	return fmt.Errorf("unknown Group field %s", name)
@@ -45295,6 +45489,7 @@ func (m *UsageCleanupTaskMutation) ResetEdge(name string) error {
 
 // UsageLogMutation represents an operation that mutates the UsageLog nodes in the graph.
 type UsageLogMutation struct {
+	upstream_speed_metadata **domain.UpstreamSpeedMetadata
 	config
 	op                           Op
 	typ                          string
@@ -45310,6 +45505,8 @@ type UsageLogMutation struct {
 	model_mapping_chain          *string
 	billing_tier                 *string
 	billing_mode                 *string
+	free_service_tier            *bool
+	upstream_service_tier        *string
 	input_tokens                 *int
 	addinput_tokens              *int
 	output_tokens                *int
@@ -46071,6 +46268,91 @@ func (m *UsageLogMutation) BillingModeCleared() bool {
 func (m *UsageLogMutation) ResetBillingMode() {
 	m.billing_mode = nil
 	delete(m.clearedFields, usagelog.FieldBillingMode)
+}
+
+// SetFreeServiceTier sets the "free_service_tier" field.
+func (m *UsageLogMutation) SetFreeServiceTier(b bool) {
+	m.free_service_tier = &b
+}
+
+// FreeServiceTier returns the value of the "free_service_tier" field in the mutation.
+func (m *UsageLogMutation) FreeServiceTier() (r bool, exists bool) {
+	v := m.free_service_tier
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFreeServiceTier returns the old "free_service_tier" field's value of the UsageLog entity.
+// If the UsageLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageLogMutation) OldFreeServiceTier(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFreeServiceTier is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFreeServiceTier requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFreeServiceTier: %w", err)
+	}
+	return oldValue.FreeServiceTier, nil
+}
+
+// ResetFreeServiceTier resets all changes to the "free_service_tier" field.
+func (m *UsageLogMutation) ResetFreeServiceTier() {
+	m.free_service_tier = nil
+}
+
+// SetUpstreamServiceTier sets the "upstream_service_tier" field.
+func (m *UsageLogMutation) SetUpstreamServiceTier(s string) {
+	m.upstream_service_tier = &s
+}
+
+// UpstreamServiceTier returns the value of the "upstream_service_tier" field in the mutation.
+func (m *UsageLogMutation) UpstreamServiceTier() (r string, exists bool) {
+	v := m.upstream_service_tier
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpstreamServiceTier returns the old "upstream_service_tier" field's value of the UsageLog entity.
+// If the UsageLog object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *UsageLogMutation) OldUpstreamServiceTier(ctx context.Context) (v *string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpstreamServiceTier is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpstreamServiceTier requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpstreamServiceTier: %w", err)
+	}
+	return oldValue.UpstreamServiceTier, nil
+}
+
+// ClearUpstreamServiceTier clears the value of the "upstream_service_tier" field.
+func (m *UsageLogMutation) ClearUpstreamServiceTier() {
+	m.upstream_service_tier = nil
+	m.clearedFields[usagelog.FieldUpstreamServiceTier] = struct{}{}
+}
+
+// UpstreamServiceTierCleared returns if the "upstream_service_tier" field was cleared in this mutation.
+func (m *UsageLogMutation) UpstreamServiceTierCleared() bool {
+	_, ok := m.clearedFields[usagelog.FieldUpstreamServiceTier]
+	return ok
+}
+
+// ResetUpstreamServiceTier resets all changes to the "upstream_service_tier" field.
+func (m *UsageLogMutation) ResetUpstreamServiceTier() {
+	m.upstream_service_tier = nil
+	delete(m.clearedFields, usagelog.FieldUpstreamServiceTier)
 }
 
 // SetGroupID sets the "group_id" field.
@@ -48160,11 +48442,48 @@ func (m *UsageLogMutation) Type() string {
 	return m.typ
 }
 
-// Fields returns all fields that were changed during this mutation. Note that in
-// order to get all numeric fields that were incremented/decremented, call
-// AddedFields().
+// SetUpstreamSpeedMetadata sets the "upstream_speed_metadata" field.
+func (m *UsageLogMutation) SetUpstreamSpeedMetadata(v *domain.UpstreamSpeedMetadata) {
+	m.upstream_speed_metadata = &v
+	delete(m.clearedFields, usagelog.FieldUpstreamSpeedMetadata)
+}
+
+func (m *UsageLogMutation) UpstreamSpeedMetadata() (*domain.UpstreamSpeedMetadata, bool) {
+	if m.upstream_speed_metadata == nil {
+		return nil, false
+	}
+	return *m.upstream_speed_metadata, true
+}
+
+func (m *UsageLogMutation) OldUpstreamSpeedMetadata(ctx context.Context) (*domain.UpstreamSpeedMetadata, error) {
+	if !m.op.Is(OpUpdateOne) || m.id == nil || m.oldValue == nil {
+		return nil, errors.New("OldUpstreamSpeedMetadata requires UpdateOne with an ID")
+	}
+	old, err := m.oldValue(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return old.UpstreamSpeedMetadata, nil
+}
+
+func (m *UsageLogMutation) ClearUpstreamSpeedMetadata() {
+	m.upstream_speed_metadata = nil
+	m.clearedFields[usagelog.FieldUpstreamSpeedMetadata] = struct{}{}
+}
+
+func (m *UsageLogMutation) UpstreamSpeedMetadataCleared() bool {
+	_, ok := m.clearedFields[usagelog.FieldUpstreamSpeedMetadata]
+	return ok
+}
+
+func (m *UsageLogMutation) ResetUpstreamSpeedMetadata() {
+	m.upstream_speed_metadata = nil
+	delete(m.clearedFields, usagelog.FieldUpstreamSpeedMetadata)
+}
+
+// Fields returns all fields changed during this mutation.
 func (m *UsageLogMutation) Fields() []string {
-	fields := make([]string, 0, 49)
+	fields := make([]string, 0, 51)
 	if m.user != nil {
 		fields = append(fields, usagelog.FieldUserID)
 	}
@@ -48203,6 +48522,12 @@ func (m *UsageLogMutation) Fields() []string {
 	}
 	if m.billing_mode != nil {
 		fields = append(fields, usagelog.FieldBillingMode)
+	}
+	if m.free_service_tier != nil {
+		fields = append(fields, usagelog.FieldFreeServiceTier)
+	}
+	if m.upstream_service_tier != nil {
+		fields = append(fields, usagelog.FieldUpstreamServiceTier)
 	}
 	if m.group != nil {
 		fields = append(fields, usagelog.FieldGroupID)
@@ -48312,6 +48637,9 @@ func (m *UsageLogMutation) Fields() []string {
 	if m.created_at != nil {
 		fields = append(fields, usagelog.FieldCreatedAt)
 	}
+	if m.upstream_speed_metadata != nil {
+		fields = append(fields, usagelog.FieldUpstreamSpeedMetadata)
+	}
 	return fields
 }
 
@@ -48320,6 +48648,8 @@ func (m *UsageLogMutation) Fields() []string {
 // schema.
 func (m *UsageLogMutation) Field(name string) (ent.Value, bool) {
 	switch name {
+	case usagelog.FieldUpstreamSpeedMetadata:
+		return m.UpstreamSpeedMetadata()
 	case usagelog.FieldUserID:
 		return m.UserID()
 	case usagelog.FieldAPIKeyID:
@@ -48346,6 +48676,10 @@ func (m *UsageLogMutation) Field(name string) (ent.Value, bool) {
 		return m.BillingTier()
 	case usagelog.FieldBillingMode:
 		return m.BillingMode()
+	case usagelog.FieldFreeServiceTier:
+		return m.FreeServiceTier()
+	case usagelog.FieldUpstreamServiceTier:
+		return m.UpstreamServiceTier()
 	case usagelog.FieldGroupID:
 		return m.GroupID()
 	case usagelog.FieldSubscriptionID:
@@ -48427,6 +48761,8 @@ func (m *UsageLogMutation) Field(name string) (ent.Value, bool) {
 // database failed.
 func (m *UsageLogMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
+	case usagelog.FieldUpstreamSpeedMetadata:
+		return m.OldUpstreamSpeedMetadata(ctx)
 	case usagelog.FieldUserID:
 		return m.OldUserID(ctx)
 	case usagelog.FieldAPIKeyID:
@@ -48453,6 +48789,10 @@ func (m *UsageLogMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldBillingTier(ctx)
 	case usagelog.FieldBillingMode:
 		return m.OldBillingMode(ctx)
+	case usagelog.FieldFreeServiceTier:
+		return m.OldFreeServiceTier(ctx)
+	case usagelog.FieldUpstreamServiceTier:
+		return m.OldUpstreamServiceTier(ctx)
 	case usagelog.FieldGroupID:
 		return m.OldGroupID(ctx)
 	case usagelog.FieldSubscriptionID:
@@ -48534,6 +48874,13 @@ func (m *UsageLogMutation) OldField(ctx context.Context, name string) (ent.Value
 // type.
 func (m *UsageLogMutation) SetField(name string, value ent.Value) error {
 	switch name {
+	case usagelog.FieldUpstreamSpeedMetadata:
+		v, ok := value.(*domain.UpstreamSpeedMetadata)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpstreamSpeedMetadata(v)
+		return nil
 	case usagelog.FieldUserID:
 		v, ok := value.(int64)
 		if !ok {
@@ -48624,6 +48971,20 @@ func (m *UsageLogMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetBillingMode(v)
+		return nil
+	case usagelog.FieldFreeServiceTier:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFreeServiceTier(v)
+		return nil
+	case usagelog.FieldUpstreamServiceTier:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpstreamServiceTier(v)
 		return nil
 	case usagelog.FieldGroupID:
 		v, ok := value.(int64)
@@ -49210,6 +49571,9 @@ func (m *UsageLogMutation) ClearedFields() []string {
 	if m.FieldCleared(usagelog.FieldBillingMode) {
 		fields = append(fields, usagelog.FieldBillingMode)
 	}
+	if m.FieldCleared(usagelog.FieldUpstreamServiceTier) {
+		fields = append(fields, usagelog.FieldUpstreamServiceTier)
+	}
 	if m.FieldCleared(usagelog.FieldGroupID) {
 		fields = append(fields, usagelog.FieldGroupID)
 	}
@@ -49252,6 +49616,9 @@ func (m *UsageLogMutation) ClearedFields() []string {
 	if m.FieldCleared(usagelog.FieldVideoDurationSeconds) {
 		fields = append(fields, usagelog.FieldVideoDurationSeconds)
 	}
+	if m.UpstreamSpeedMetadataCleared() {
+		fields = append(fields, usagelog.FieldUpstreamSpeedMetadata)
+	}
 	return fields
 }
 
@@ -49266,6 +49633,9 @@ func (m *UsageLogMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *UsageLogMutation) ClearField(name string) error {
 	switch name {
+	case usagelog.FieldUpstreamSpeedMetadata:
+		m.ClearUpstreamSpeedMetadata()
+		return nil
 	case usagelog.FieldRequestedModel:
 		m.ClearRequestedModel()
 		return nil
@@ -49289,6 +49659,9 @@ func (m *UsageLogMutation) ClearField(name string) error {
 		return nil
 	case usagelog.FieldBillingMode:
 		m.ClearBillingMode()
+		return nil
+	case usagelog.FieldUpstreamServiceTier:
+		m.ClearUpstreamServiceTier()
 		return nil
 	case usagelog.FieldGroupID:
 		m.ClearGroupID()
@@ -49340,6 +49713,9 @@ func (m *UsageLogMutation) ClearField(name string) error {
 // It returns an error if the field is not defined in the schema.
 func (m *UsageLogMutation) ResetField(name string) error {
 	switch name {
+	case usagelog.FieldUpstreamSpeedMetadata:
+		m.ResetUpstreamSpeedMetadata()
+		return nil
 	case usagelog.FieldUserID:
 		m.ResetUserID()
 		return nil
@@ -49378,6 +49754,12 @@ func (m *UsageLogMutation) ResetField(name string) error {
 		return nil
 	case usagelog.FieldBillingMode:
 		m.ResetBillingMode()
+		return nil
+	case usagelog.FieldFreeServiceTier:
+		m.ResetFreeServiceTier()
+		return nil
+	case usagelog.FieldUpstreamServiceTier:
+		m.ResetUpstreamServiceTier()
 		return nil
 	case usagelog.FieldGroupID:
 		m.ResetGroupID()

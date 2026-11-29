@@ -26,7 +26,7 @@
             <p class="flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1 text-sm font-semibold">
               <span class="text-green-600 dark:text-green-400" :title="t('dashboard.actual')">${{ formatCost(log.actual_cost) }}</span>
               <span class="font-normal text-gray-400 dark:text-gray-500" :title="t('dashboard.standard')"> / ${{ formatCost(log.total_cost) }}</span>
-              <UsageFastBadge :service-tier="log.service_tier" />
+              <UsageFastBadge :service-tier="log.service_tier" :upstream-service-tier="log.upstream_service_tier" :free-service-tier="log.free_service_tier" :upstream-speed-metadata="log.upstream_speed_metadata" />
             </p>
             <p class="text-xs text-gray-500 dark:text-dark-400">{{ (log.input_tokens + log.output_tokens).toLocaleString() }} tokens</p>
           </div>

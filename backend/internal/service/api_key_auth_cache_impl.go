@@ -14,7 +14,7 @@ import (
 	"github.com/dgraph-io/ristretto"
 )
 
-const apiKeyAuthSnapshotVersion = 28 // v28: group force_openai_ultrafast (OpenAI gateway reads it from ctx)
+const apiKeyAuthSnapshotVersion = 30 // v30: independent free Ultrafast policy
 
 type apiKeyAuthCacheConfig struct {
 	l1Size        int
@@ -423,6 +423,9 @@ func (s *APIKeyService) snapshotFromAPIKey(ctx context.Context, apiKey *APIKey) 
 			ForceOpenAIFast:                 apiKey.Group.ForceOpenAIFast,
 			ForceOpenAIUltrafast:            apiKey.Group.ForceOpenAIUltrafast,
 			FreeOpenAIFast:                  apiKey.Group.FreeOpenAIFast,
+			FreeOpenAIFastTimeRanges:        cloneFreeOpenAIFastTimeRanges(apiKey.Group.FreeOpenAIFastTimeRanges),
+			FreeOpenAIUltrafast:             apiKey.Group.FreeOpenAIUltrafast,
+			FreeOpenAIUltrafastTimeRanges:   cloneFreeOpenAIFastTimeRanges(apiKey.Group.FreeOpenAIUltrafastTimeRanges),
 			DefaultMappedModel:              apiKey.Group.DefaultMappedModel,
 			MessagesDispatchModelConfig:     apiKey.Group.MessagesDispatchModelConfig,
 			ModelAllowlist:                  apiKey.Group.ModelAllowlist,
@@ -529,6 +532,9 @@ func (s *APIKeyService) snapshotToAPIKey(key string, snapshot *APIKeyAuthSnapsho
 			ForceOpenAIFast:                 snapshot.Group.ForceOpenAIFast,
 			ForceOpenAIUltrafast:            snapshot.Group.ForceOpenAIUltrafast,
 			FreeOpenAIFast:                  snapshot.Group.FreeOpenAIFast,
+			FreeOpenAIFastTimeRanges:        cloneFreeOpenAIFastTimeRanges(snapshot.Group.FreeOpenAIFastTimeRanges),
+			FreeOpenAIUltrafast:             snapshot.Group.FreeOpenAIUltrafast,
+			FreeOpenAIUltrafastTimeRanges:   cloneFreeOpenAIFastTimeRanges(snapshot.Group.FreeOpenAIUltrafastTimeRanges),
 			DefaultMappedModel:              snapshot.Group.DefaultMappedModel,
 			MessagesDispatchModelConfig:     snapshot.Group.MessagesDispatchModelConfig,
 			ModelAllowlist:                  snapshot.Group.ModelAllowlist,

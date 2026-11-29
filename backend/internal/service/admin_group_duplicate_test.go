@@ -168,6 +168,9 @@ func TestDuplicateGroupCopiesConfigurationDeeplyAndResetsRuntimeState(t *testing
 		AllowLive:                       true,
 		ForceOpenAIFast:                 true,
 		FreeOpenAIFast:                  true,
+		FreeOpenAIFastTimeRanges:        []DailyTimeRange{{Start: "22:00", End: "02:00"}},
+		FreeOpenAIUltrafast:             true,
+		FreeOpenAIUltrafastTimeRanges:   []DailyTimeRange{{Start: "09:00", End: "11:00"}},
 		RequireOAuthOnly:                true,
 		RequirePrivacySet:               true,
 		DefaultMappedModel:              "gpt-5.4",
@@ -218,6 +221,13 @@ func TestDuplicateGroupCopiesConfigurationDeeplyAndResetsRuntimeState(t *testing
 	require.Equal(t, source.ForceOpenAIFast, duplicate.ForceOpenAIFast)
 	require.Equal(t, source.ForceOpenAIUltrafast, duplicate.ForceOpenAIUltrafast)
 	require.Equal(t, source.FreeOpenAIFast, duplicate.FreeOpenAIFast)
+	require.Equal(t, source.FreeOpenAIFastTimeRanges, duplicate.FreeOpenAIFastTimeRanges)
+	duplicate.FreeOpenAIFastTimeRanges[0].Start = "23:00"
+	require.Equal(t, "22:00", source.FreeOpenAIFastTimeRanges[0].Start)
+	require.True(t, duplicate.FreeOpenAIUltrafast)
+	require.Equal(t, source.FreeOpenAIUltrafastTimeRanges, duplicate.FreeOpenAIUltrafastTimeRanges)
+	duplicate.FreeOpenAIUltrafastTimeRanges[0].Start = "10:00"
+	require.Equal(t, "09:00", source.FreeOpenAIUltrafastTimeRanges[0].Start)
 	require.Equal(t, source.ModelAllowlist, duplicate.ModelAllowlist)
 	require.Equal(t, source.RPMLimit, duplicate.RPMLimit)
 	require.Equal(t, source.MaxReasoningEffort, duplicate.MaxReasoningEffort)

@@ -640,6 +640,14 @@ export default {
       apiKeyPlaceholder: 'sk-ant-api03-...',
       apiKeyHint: 'Your Claude Console API Key',
       upstreamRequestIdHeader: 'Upstream ID',
+      chiyiSpeed: {
+        title: 'Chiyi speed response headers',
+        disabled: 'Off (keep existing pricing)',
+        observe: 'Record upstream declarations only',
+        follow: 'Follow upstream speed multipliers',
+        hint: 'For OpenAI API Key upstreams using Chiyi or its compatible header protocol. Declarations are stored per request; recording alone does not change charges.',
+        followHint: 'Replaces the local speed premium without stacking it. Missing or invalid declarations on successful HTTP responses use Standard pricing and are recorded. Local group waivers can still remove the customer premium.'
+      },
       upstreamRequestIdHeaderPlaceholder: 'Leave empty to record nothing',
       upstreamRequestIdHeaderHelp: {
         intro: 'Name of the response header in which the direct upstream declares its request ID. The value is recorded in the "Upstream ID" column of the usage log; leave empty to record nothing.',

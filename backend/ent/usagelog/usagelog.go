@@ -40,6 +40,11 @@ const (
 	FieldBillingTier = "billing_tier"
 	// FieldBillingMode holds the string denoting the billing_mode field in the database.
 	FieldBillingMode = "billing_mode"
+	// FieldFreeServiceTier holds the string denoting the free_service_tier field in the database.
+	FieldFreeServiceTier = "free_service_tier"
+	// FieldUpstreamServiceTier holds the string denoting the upstream_service_tier field in the database.
+	FieldUpstreamServiceTier   = "upstream_service_tier"
+	FieldUpstreamSpeedMetadata = "upstream_speed_metadata"
 	// FieldGroupID holds the string denoting the group_id field in the database.
 	FieldGroupID = "group_id"
 	// FieldSubscriptionID holds the string denoting the subscription_id field in the database.
@@ -177,6 +182,8 @@ var Columns = []string{
 	FieldModelMappingChain,
 	FieldBillingTier,
 	FieldBillingMode,
+	FieldFreeServiceTier,
+	FieldUpstreamServiceTier,
 	FieldGroupID,
 	FieldSubscriptionID,
 	FieldInputTokens,
@@ -213,6 +220,7 @@ var Columns = []string{
 	FieldVideoDurationSeconds,
 	FieldCacheTTLOverridden,
 	FieldCreatedAt,
+	FieldUpstreamSpeedMetadata,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -242,6 +250,10 @@ var (
 	BillingTierValidator func(string) error
 	// BillingModeValidator is a validator for the "billing_mode" field. It is called by the builders before save.
 	BillingModeValidator func(string) error
+	// DefaultFreeServiceTier holds the default value on creation for the "free_service_tier" field.
+	DefaultFreeServiceTier bool
+	// UpstreamServiceTierValidator is a validator for the "upstream_service_tier" field. It is called by the builders before save.
+	UpstreamServiceTierValidator func(string) error
 	// DefaultInputTokens holds the default value on creation for the "input_tokens" field.
 	DefaultInputTokens int
 	// DefaultOutputTokens holds the default value on creation for the "output_tokens" field.
@@ -373,6 +385,16 @@ func ByBillingTier(opts ...sql.OrderTermOption) OrderOption {
 // ByBillingMode orders the results by the billing_mode field.
 func ByBillingMode(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBillingMode, opts...).ToFunc()
+}
+
+// ByFreeServiceTier orders the results by the free_service_tier field.
+func ByFreeServiceTier(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldFreeServiceTier, opts...).ToFunc()
+}
+
+// ByUpstreamServiceTier orders the results by the upstream_service_tier field.
+func ByUpstreamServiceTier(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUpstreamServiceTier, opts...).ToFunc()
 }
 
 // ByGroupID orders the results by the group_id field.

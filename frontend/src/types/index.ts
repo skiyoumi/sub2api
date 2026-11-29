@@ -648,12 +648,33 @@ export interface Group {
   updated_at: string
 }
 
+export interface DailyTimeRange {
+  start: string
+  end: string
+}
+
+export interface UpstreamSpeedMetadata {
+  source: string
+  basis: string
+  status: string
+  speed?: string
+  billing?: string
+  multiplier?: number
+  issue?: string
+  body_tier_conflict?: boolean
+  applied: boolean
+  customer_multiplier?: number
+}
+
 export interface AdminGroup extends Group {
   // 管理端的 name / description 始终是原字段，各语言译文另放在 i18n 里
   i18n?: GroupI18n
   force_openai_fast: boolean
   force_openai_ultrafast: boolean
   free_openai_fast: boolean
+  free_openai_fast_time_ranges?: DailyTimeRange[]
+  free_openai_ultrafast?: boolean
+  free_openai_ultrafast_time_ranges?: DailyTimeRange[]
   model_pricing: import('@/api/admin/channels').ChannelModelPricing[]
   // 分组利润控制（openai/anthropic/gemini/grok/antigravity 分组可启用；margin/buffer 为小数存储）。
   // 仅管理员可见：与 rate_multiplier 相乘即可反推上游成本上限，不得下放到 Group。
@@ -843,6 +864,9 @@ export interface CreateGroupRequest {
   force_openai_fast?: boolean
   force_openai_ultrafast?: boolean
   free_openai_fast?: boolean
+  free_openai_fast_time_ranges?: DailyTimeRange[]
+  free_openai_ultrafast?: boolean
+  free_openai_ultrafast_time_ranges?: DailyTimeRange[]
   model_pricing?: import('@/api/admin/channels').ChannelModelPricing[]
   allow_image_generation?: boolean
   allow_batch_image_generation?: boolean
@@ -912,6 +936,9 @@ export interface UpdateGroupRequest {
   force_openai_fast?: boolean
   force_openai_ultrafast?: boolean
   free_openai_fast?: boolean
+  free_openai_fast_time_ranges?: DailyTimeRange[]
+  free_openai_ultrafast?: boolean
+  free_openai_ultrafast_time_ranges?: DailyTimeRange[]
   model_pricing?: import('@/api/admin/channels').ChannelModelPricing[]
   allow_image_generation?: boolean
   allow_batch_image_generation?: boolean
@@ -1855,6 +1882,9 @@ export interface UsageLog {
   request_id: string
   model: string
   service_tier?: string | null
+  free_service_tier?: boolean
+  upstream_service_tier?: string | null
+  upstream_speed_metadata?: UpstreamSpeedMetadata | null
   reasoning_effort?: string | null
   inbound_endpoint?: string | null
   upstream_endpoint?: string | null

@@ -120,6 +120,16 @@ func BillingMode(v string) predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldEQ(FieldBillingMode, v))
 }
 
+// FreeServiceTier applies equality check predicate on the "free_service_tier" field. It's identical to FreeServiceTierEQ.
+func FreeServiceTier(v bool) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldFreeServiceTier, v))
+}
+
+// UpstreamServiceTier applies equality check predicate on the "upstream_service_tier" field. It's identical to UpstreamServiceTierEQ.
+func UpstreamServiceTier(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldUpstreamServiceTier, v))
+}
+
 // GroupID applies equality check predicate on the "group_id" field. It's identical to GroupIDEQ.
 func GroupID(v int64) predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldEQ(FieldGroupID, v))
@@ -1003,6 +1013,91 @@ func BillingModeEqualFold(v string) predicate.UsageLog {
 // BillingModeContainsFold applies the ContainsFold predicate on the "billing_mode" field.
 func BillingModeContainsFold(v string) predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldContainsFold(FieldBillingMode, v))
+}
+
+// FreeServiceTierEQ applies the EQ predicate on the "free_service_tier" field.
+func FreeServiceTierEQ(v bool) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldFreeServiceTier, v))
+}
+
+// FreeServiceTierNEQ applies the NEQ predicate on the "free_service_tier" field.
+func FreeServiceTierNEQ(v bool) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNEQ(FieldFreeServiceTier, v))
+}
+
+// UpstreamServiceTierEQ applies the EQ predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierEQ(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldUpstreamServiceTier, v))
+}
+
+// UpstreamServiceTierNEQ applies the NEQ predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierNEQ(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNEQ(FieldUpstreamServiceTier, v))
+}
+
+// UpstreamServiceTierIn applies the In predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierIn(vs ...string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIn(FieldUpstreamServiceTier, vs...))
+}
+
+// UpstreamServiceTierNotIn applies the NotIn predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierNotIn(vs ...string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotIn(FieldUpstreamServiceTier, vs...))
+}
+
+// UpstreamServiceTierGT applies the GT predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierGT(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldGT(FieldUpstreamServiceTier, v))
+}
+
+// UpstreamServiceTierGTE applies the GTE predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierGTE(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldGTE(FieldUpstreamServiceTier, v))
+}
+
+// UpstreamServiceTierLT applies the LT predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierLT(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldLT(FieldUpstreamServiceTier, v))
+}
+
+// UpstreamServiceTierLTE applies the LTE predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierLTE(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldLTE(FieldUpstreamServiceTier, v))
+}
+
+// UpstreamServiceTierContains applies the Contains predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierContains(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldContains(FieldUpstreamServiceTier, v))
+}
+
+// UpstreamServiceTierHasPrefix applies the HasPrefix predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierHasPrefix(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldHasPrefix(FieldUpstreamServiceTier, v))
+}
+
+// UpstreamServiceTierHasSuffix applies the HasSuffix predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierHasSuffix(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldHasSuffix(FieldUpstreamServiceTier, v))
+}
+
+// UpstreamServiceTierIsNil applies the IsNil predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierIsNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIsNull(FieldUpstreamServiceTier))
+}
+
+// UpstreamServiceTierNotNil applies the NotNil predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierNotNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotNull(FieldUpstreamServiceTier))
+}
+
+// UpstreamServiceTierEqualFold applies the EqualFold predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierEqualFold(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEqualFold(FieldUpstreamServiceTier, v))
+}
+
+// UpstreamServiceTierContainsFold applies the ContainsFold predicate on the "upstream_service_tier" field.
+func UpstreamServiceTierContainsFold(v string) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldContainsFold(FieldUpstreamServiceTier, v))
 }
 
 // GroupIDEQ applies the EQ predicate on the "group_id" field.

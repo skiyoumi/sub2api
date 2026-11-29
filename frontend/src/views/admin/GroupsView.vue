@@ -1618,6 +1618,16 @@
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
             {{ t("admin.groups.openaiFast.freeHint") }}
           </p>
+          <FreeOpenAIFastTimeRanges
+            v-if="createForm.free_openai_fast || createForm.free_openai_fast_time_ranges.length"
+            v-model="createForm.free_openai_fast_time_ranges"
+          />
+          <div class="flex items-center justify-between gap-4 mt-4">
+            <label class="text-sm text-gray-600 dark:text-gray-400" for="create-free-ultrafast">{{ t('admin.groups.openaiFast.freeUltrafast') }}</label>
+            <Toggle id="create-free-ultrafast" data-testid="create-free-openai-ultrafast" :aria-label="t('admin.groups.openaiFast.freeUltrafast')" v-model="createForm.free_openai_ultrafast" />
+          </div>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ t('admin.groups.openaiFast.freeUltrafastHint') }}</p>
+          <FreeOpenAIFastTimeRanges v-if="createForm.free_openai_ultrafast || createForm.free_openai_ultrafast_time_ranges.length" v-model="createForm.free_openai_ultrafast_time_ranges" tier="ultrafast" />
         </div>
 
         <!-- Codex Live 开关（OpenAI 与 Composite 平台） -->
@@ -3295,6 +3305,16 @@
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
             {{ t("admin.groups.openaiFast.freeHint") }}
           </p>
+          <FreeOpenAIFastTimeRanges
+            v-if="editForm.free_openai_fast || editForm.free_openai_fast_time_ranges.length"
+            v-model="editForm.free_openai_fast_time_ranges"
+          />
+          <div class="flex items-center justify-between gap-4 mt-4">
+            <label class="text-sm text-gray-600 dark:text-gray-400" for="edit-free-ultrafast">{{ t('admin.groups.openaiFast.freeUltrafast') }}</label>
+            <Toggle id="edit-free-ultrafast" data-testid="edit-free-openai-ultrafast" :aria-label="t('admin.groups.openaiFast.freeUltrafast')" v-model="editForm.free_openai_ultrafast" />
+          </div>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ t('admin.groups.openaiFast.freeUltrafastHint') }}</p>
+          <FreeOpenAIFastTimeRanges v-if="editForm.free_openai_ultrafast || editForm.free_openai_ultrafast_time_ranges.length" v-model="editForm.free_openai_ultrafast_time_ranges" tier="ultrafast" />
         </div>
 
         <!-- Codex Live 开关（OpenAI 与 Composite 平台） -->
@@ -4327,6 +4347,7 @@ import { useOnboardingStore } from "@/stores/onboarding";
 import { adminAPI } from "@/api/admin";
 import type {
   AdminGroup,
+  DailyTimeRange,
   CodexModelsManifestConfig,
   CompositeModelRoute,
   CompositeModelRouteInput,
@@ -4355,6 +4376,7 @@ import PlatformIcon from "@/components/common/PlatformIcon.vue";
 import { platformLabel } from "@/utils/platformColors";
 import Icon from "@/components/icons/Icon.vue";
 import GroupI18nField from "@/components/admin/group/GroupI18nField.vue";
+import FreeOpenAIFastTimeRanges from "@/components/admin/group/FreeOpenAIFastTimeRanges.vue";
 import GroupRateMultipliersModal from "@/components/admin/group/GroupRateMultipliersModal.vue";
 import GroupRPMOverridesModal from "@/components/admin/group/GroupRPMOverridesModal.vue";
 import GroupCapacityBadge from "@/components/common/GroupCapacityBadge.vue";
@@ -4383,6 +4405,8 @@ import {
 } from "./groupsMessagesDispatch";
 import {
   normalizeGroupOpenAIFast,
+  cloneFreeOpenAIFastTimeRanges,
+  isValidFreeOpenAIFastTimeRange,
   supportsGroupOpenAIFast,
 } from "./groupsOpenAIFast";
 import {
@@ -4940,6 +4964,9 @@ const createForm = reactive({
   force_openai_fast: false,
   force_openai_ultrafast: false,
   free_openai_fast: false,
+  free_openai_fast_time_ranges: [] as DailyTimeRange[],
+  free_openai_ultrafast: false,
+  free_openai_ultrafast_time_ranges: [] as DailyTimeRange[],
   model_pricing: [] as PricingFormEntry[],
   // 图片生成计费配置
   allow_image_generation: false,
@@ -5308,6 +5335,9 @@ const editForm = reactive({
   force_openai_fast: false,
   force_openai_ultrafast: false,
   free_openai_fast: false,
+  free_openai_fast_time_ranges: [] as DailyTimeRange[],
+  free_openai_ultrafast: false,
+  free_openai_ultrafast_time_ranges: [] as DailyTimeRange[],
   model_pricing: [] as PricingFormEntry[],
   // 图片生成计费配置
   allow_image_generation: false,
@@ -5801,6 +5831,9 @@ const closeCreateModal = () => {
   createForm.force_openai_fast = false;
   createForm.force_openai_ultrafast = false;
   createForm.free_openai_fast = false;
+  createForm.free_openai_fast_time_ranges = [];
+  createForm.free_openai_ultrafast = false;
+  createForm.free_openai_ultrafast_time_ranges = [];
   createForm.model_pricing = [];
   createForm.web_search_price_per_call = null;
   createForm.search_price_per_1k = null;
@@ -5902,6 +5935,14 @@ const handleCreateGroup = async () => {
     return;
   }
   if (!validateGroupReasoningMultipliers(createForm.model_pricing)) return;
+  if (supportsGroupOpenAIFast(createForm.platform) && !createForm.free_openai_ultrafast_time_ranges.every(isValidFreeOpenAIFastTimeRange)) {
+    appStore.showError(t("admin.groups.openaiFast.invalidTimeRange"));
+    return;
+  }
+  if (supportsGroupOpenAIFast(createForm.platform) && !createForm.free_openai_fast_time_ranges.every(isValidFreeOpenAIFastTimeRange)) {
+    appStore.showError(t("admin.groups.openaiFast.invalidTimeRange"));
+    return;
+  }
   // 模型白名单：开启且没有任何条目时阻止提交，与后端 400 对齐。
   if (
     createModelAllowlistState.enabled &&
@@ -5934,6 +5975,12 @@ const handleCreateGroup = async () => {
         createForm.platform,
         createForm.free_openai_fast,
       ),
+      free_openai_fast_time_ranges: supportsGroupOpenAIFast(createForm.platform)
+        ? cloneFreeOpenAIFastTimeRanges(createForm.free_openai_fast_time_ranges)
+        : [],
+      free_openai_ultrafast: normalizeGroupOpenAIFast(createForm.platform, createForm.free_openai_ultrafast),
+      free_openai_ultrafast_time_ranges: supportsGroupOpenAIFast(createForm.platform)
+        ? cloneFreeOpenAIFastTimeRanges(createForm.free_openai_ultrafast_time_ranges) : [],
       model_pricing: groupPricingToAPI(
         createForm.model_pricing,
         createForm.platform,
@@ -6081,6 +6128,9 @@ const handleEdit = async (group: AdminGroup) => {
   editForm.force_openai_fast = group.force_openai_fast ?? false;
   editForm.force_openai_ultrafast = group.force_openai_ultrafast ?? false;
   editForm.free_openai_fast = group.free_openai_fast ?? false;
+  editForm.free_openai_fast_time_ranges = cloneFreeOpenAIFastTimeRanges(group.free_openai_fast_time_ranges);
+  editForm.free_openai_ultrafast = group.free_openai_ultrafast ?? false;
+  editForm.free_openai_ultrafast_time_ranges = cloneFreeOpenAIFastTimeRanges(group.free_openai_ultrafast_time_ranges);
   editForm.model_pricing = groupPricingFromAPI(group.model_pricing);
   editForm.allow_image_generation = group.allow_image_generation ?? false;
   editForm.allow_batch_image_generation =
@@ -6217,6 +6267,9 @@ const closeEditModal = () => {
   editForm.force_openai_fast = false;
   editForm.force_openai_ultrafast = false;
   editForm.free_openai_fast = false;
+  editForm.free_openai_fast_time_ranges = [];
+  editForm.free_openai_ultrafast = false;
+  editForm.free_openai_ultrafast_time_ranges = [];
   editForm.model_pricing = [];
   editForm.web_search_price_per_call = null;
   editForm.search_price_per_1k = null;
@@ -6248,6 +6301,14 @@ const handleUpdateGroup = async () => {
     return;
   }
   if (!validateGroupReasoningMultipliers(editForm.model_pricing)) return;
+  if (supportsGroupOpenAIFast(editForm.platform) && !editForm.free_openai_ultrafast_time_ranges.every(isValidFreeOpenAIFastTimeRange)) {
+    appStore.showError(t("admin.groups.openaiFast.invalidTimeRange"));
+    return;
+  }
+  if (supportsGroupOpenAIFast(editForm.platform) && !editForm.free_openai_fast_time_ranges.every(isValidFreeOpenAIFastTimeRange)) {
+    appStore.showError(t("admin.groups.openaiFast.invalidTimeRange"));
+    return;
+  }
   // 模型白名单：开启且没有任何条目时阻止提交，与后端 400 对齐。
   if (
     editModelAllowlistState.enabled &&
@@ -6284,6 +6345,12 @@ const handleUpdateGroup = async () => {
         editForm.platform,
         editForm.free_openai_fast,
       ),
+      free_openai_fast_time_ranges: supportsGroupOpenAIFast(editForm.platform)
+        ? cloneFreeOpenAIFastTimeRanges(editForm.free_openai_fast_time_ranges)
+        : [],
+      free_openai_ultrafast: normalizeGroupOpenAIFast(editForm.platform, editForm.free_openai_ultrafast),
+      free_openai_ultrafast_time_ranges: supportsGroupOpenAIFast(editForm.platform)
+        ? cloneFreeOpenAIFastTimeRanges(editForm.free_openai_ultrafast_time_ranges) : [],
       model_pricing: groupPricingToAPI(
         editForm.model_pricing,
         editForm.platform,

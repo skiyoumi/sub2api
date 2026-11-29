@@ -364,6 +364,19 @@ describe('CreateAccountModal OpenAI long-context billing', () => {
     expect(createAccountMock.mock.calls[0]?.[0]?.extra).not.toHaveProperty('upstream_request_id_header')
   })
 
+  it.each(['observe', 'follow'])('submits the selected Chiyi speed mode %s on OpenAI API Key accounts', async mode => {
+    const wrapper = mountModal()
+    await selectButtonByText(wrapper, 'OpenAI')
+    await selectButtonByText(wrapper, 'API Key')
+    await wrapper.get('form#create-account-form input[type="text"]').setValue('chiyi account')
+    await wrapper.get('form#create-account-form input[type="password"]').setValue('test-api-key')
+    await wrapper.get('[data-testid="chiyi-speed-mode"]').setValue(mode)
+    await wrapper.get('form#create-account-form').trigger('submit.prevent')
+    await flushPromises()
+    expect(createAccountMock).toHaveBeenCalledTimes(1)
+    expect(createAccountMock.mock.calls[0]?.[0]?.extra?.chiyi_speed_mode).toBe(mode)
+  })
+
   it('sends the trimmed upstream request id header in extra when filled', async () => {
     const wrapper = mountModal()
     await selectButtonByText(wrapper, 'OpenAI')

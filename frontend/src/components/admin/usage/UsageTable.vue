@@ -210,7 +210,7 @@
           <div class="text-sm">
             <div class="flex flex-wrap items-center gap-x-1.5 gap-y-1">
               <span class="font-medium text-green-600 dark:text-green-400">${{ row.actual_cost?.toFixed(6) || '0.000000' }}</span>
-              <UsageFastBadge :service-tier="row.service_tier" />
+              <UsageFastBadge :service-tier="row.service_tier" :upstream-service-tier="row.upstream_service_tier" :free-service-tier="row.free_service_tier" :upstream-speed-metadata="row.upstream_speed_metadata" />
               <span
                 v-if="row.long_context_billing_applied"
                 data-testid="long-context-billing-marker"

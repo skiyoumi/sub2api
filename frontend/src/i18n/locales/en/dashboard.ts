@@ -460,6 +460,7 @@ export default {
     serviceTier: 'Service tier',
     serviceTierPriority: 'Fast',
     serviceTierUltrafast: 'Ultrafast',
+    serviceTierFree: 'Free',
     serviceTierFlex: 'Flex',
     serviceTierStandard: 'Standard',
     rate: 'Rate',

@@ -284,6 +284,7 @@ func applyAccountStatsCost(
 	pricingAt time.Time,
 	longContextPricingEnabled bool,
 	upstreamPriceFactor float64,
+	speedOverrides ...*float64,
 ) {
 	model := upstreamModel
 	if model == "" {
@@ -301,9 +302,22 @@ func applyAccountStatsCost(
 	if usageLog != nil && usageLog.ReasoningEffort != nil {
 		reasoningEffort = *usageLog.ReasoningEffort
 	}
+	var speedOverride *float64
+	if len(speedOverrides) > 0 && usageLog.BillingMode != nil && *usageLog.BillingMode == string(BillingModeToken) {
+		speedOverride = speedOverrides[0]
+	}
+	if speedOverride != nil {
+		// totalCost already contains the speed factor. Resolve every stats
+		// pricing source at Standard, then apply the factor exactly once.
+		serviceTier = ""
+		totalCost /= *speedOverride
+	}
 	usageLog.AccountStatsCost = resolveAccountStatsCost(
 		ctx, cs, bs, accountID, groupID, model, tokens, requestCount, totalCost, serviceTier, pricingAt, longContextPricingEnabled, upstreamPriceFactor, reasoningEffort,
 	)
+	if speedOverride != nil && usageLog.AccountStatsCost != nil {
+		*usageLog.AccountStatsCost *= *speedOverride
+	}
 }
 
 // accountStatsLongContextPricingEnabled 判断账号统计成本是否计入长上下文阶梯。

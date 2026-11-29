@@ -3252,6 +3252,10 @@
         :platform="form.platform"
         :type="form.type"
       />
+      <UpstreamSpeedModeField
+        v-if="form.platform === 'openai' && form.type === 'apikey'"
+        v-model="chiyiSpeedMode"
+      />
 
       <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div>
@@ -4192,6 +4196,8 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import Select from '@/components/common/Select.vue'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import UpstreamRequestIdHeaderField from '@/components/account/UpstreamRequestIdHeaderField.vue'
+import UpstreamSpeedModeField from '@/components/account/UpstreamSpeedModeField.vue'
+import { withChiyiSpeedMode, type ChiyiSpeedMode } from '@/components/account/upstreamSpeedMode'
 import UpstreamGroupSyncButton from '@/components/account/UpstreamGroupSyncButton.vue'
 import OpenAIImageSizeTiersField from '@/components/account/OpenAIImageSizeTiersField.vue'
 import {
@@ -4292,10 +4298,12 @@ const oauthStepTitle = computed(() => {
 // Platform-specific hints for API Key type
 // 上游ID：直接上游声明请求标识的响应头名，留空不记录。
 const upstreamRequestIdHeader = ref('')
-const withUpstreamRequestIdHeader = <T extends Record<string, unknown> | undefined>(extra: T): T | Record<string, unknown> => {
+const chiyiSpeedMode = ref<ChiyiSpeedMode>('')
+const withUpstreamRequestIdHeader = (extra: Record<string, unknown> | undefined): Record<string, unknown> | undefined => {
+  const speedExtra = withChiyiSpeedMode(extra, form.platform, form.type, chiyiSpeedMode.value)
   const name = upstreamRequestIdHeader.value.trim()
-  if (!name) return extra
-  return { ...(extra || {}), upstream_request_id_header: name }
+  if (!name) return speedExtra
+  return { ...(speedExtra || {}), upstream_request_id_header: name }
 }
 
 const baseUrlHint = computed(() => {
@@ -5703,6 +5711,7 @@ const resetForm = () => {
   apiKeyBaseUrl.value = 'https://api.anthropic.com'
   apiKeyValue.value = ''
   upstreamRequestIdHeader.value = ''
+  chiyiSpeedMode.value = ''
   upstreamBillingAutoProbeEnabled.value = true
   upstreamGroupSyncEnabled.value = false
   editQuotaLimit.value = null

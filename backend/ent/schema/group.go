@@ -314,6 +314,14 @@ func (Group) Fields() []ent.Field {
 			SchemaType(map[string]string{dialect.Postgres: "decimal(10,4)"}).
 			Default(0).
 			Comment("安全缓冲，小数；与 margin 相加后从下游倍率中扣除，默认 0"),
+		field.JSON("free_openai_fast_time_ranges", []domain.DailyTimeRange{}).
+			Default([]domain.DailyTimeRange{}).
+			SchemaType(map[string]string{dialect.Postgres: "jsonb"}).
+			Comment("免费 Fast 每日生效时段；空数组表示全天，使用系统时区"),
+		field.Bool("free_openai_ultrafast").Default(false),
+		field.JSON("free_openai_ultrafast_time_ranges", []domain.DailyTimeRange{}).
+			Default([]domain.DailyTimeRange{}).
+			SchemaType(map[string]string{dialect.Postgres: "jsonb"}),
 	}
 }
 

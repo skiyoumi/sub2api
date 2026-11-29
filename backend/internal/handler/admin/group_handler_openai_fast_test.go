@@ -43,3 +43,20 @@ func TestGroupRequestsDecodeForceOpenAIUltrafast(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(`{}`), &omitted))
 	require.Nil(t, omitted.ForceOpenAIUltrafast)
 }
+
+func TestGroupRequestsDecodeFreeFastTimeRanges(t *testing.T) {
+	var create CreateGroupRequest
+	require.NoError(t, json.Unmarshal([]byte(`{"free_openai_fast":true,"free_openai_fast_time_ranges":[{"start":"22:00","end":"02:00"}]}`), &create))
+	require.Len(t, create.FreeOpenAIFastTimeRanges, 1)
+	require.Equal(t, "22:00", create.FreeOpenAIFastTimeRanges[0].Start)
+
+	var omitted, cleared, changed UpdateGroupRequest
+	require.NoError(t, json.Unmarshal([]byte(`{}`), &omitted))
+	require.Nil(t, omitted.FreeOpenAIFastTimeRanges)
+	require.NoError(t, json.Unmarshal([]byte(`{"free_openai_fast_time_ranges":[]}`), &cleared))
+	require.NotNil(t, cleared.FreeOpenAIFastTimeRanges)
+	require.Empty(t, *cleared.FreeOpenAIFastTimeRanges)
+	require.NoError(t, json.Unmarshal([]byte(`{"free_openai_fast_time_ranges":[{"start":"09:00","end":"11:00"}]}`), &changed))
+	require.NotNil(t, changed.FreeOpenAIFastTimeRanges)
+	require.Len(t, *changed.FreeOpenAIFastTimeRanges, 1)
+}

@@ -149,26 +149,29 @@ func GroupFromServiceAdmin(g *service.Group) *AdminGroup {
 		return nil
 	}
 	out := &AdminGroup{
-		Group:                       groupFromServiceBase(g),
-		ForceOpenAIFast:             g.ForceOpenAIFast,
-		ForceOpenAIUltrafast:        g.ForceOpenAIUltrafast,
-		FreeOpenAIFast:              g.FreeOpenAIFast,
-		ProfitControlEnabled:        g.ProfitControlEnabled,
-		ProfitMinMargin:             g.ProfitMinMargin,
-		ProfitSafetyBuffer:          g.ProfitSafetyBuffer,
-		ModelPricing:                g.ModelPricing,
-		ModelRouting:                g.ModelRouting,
-		ModelRoutingEnabled:         g.ModelRoutingEnabled,
-		MCPXMLInject:                g.MCPXMLInject,
-		DefaultMappedModel:          g.DefaultMappedModel,
-		MessagesDispatchModelConfig: g.MessagesDispatchModelConfig,
-		ModelAllowlist:              g.ModelAllowlist,
-		CodexModelsManifestConfig:   g.CodexModelsManifestConfig,
-		SupportedModelScopes:        g.SupportedModelScopes,
-		AccountCount:                g.AccountCount,
-		ActiveAccountCount:          g.ActiveAccountCount,
-		RateLimitedAccountCount:     g.RateLimitedAccountCount,
-		SortOrder:                   g.SortOrder,
+		Group:                         groupFromServiceBase(g),
+		ForceOpenAIFast:               g.ForceOpenAIFast,
+		ForceOpenAIUltrafast:          g.ForceOpenAIUltrafast,
+		FreeOpenAIFast:                g.FreeOpenAIFast,
+		FreeOpenAIFastTimeRanges:      append([]service.DailyTimeRange{}, g.FreeOpenAIFastTimeRanges...),
+		FreeOpenAIUltrafast:           g.FreeOpenAIUltrafast,
+		FreeOpenAIUltrafastTimeRanges: append([]service.DailyTimeRange{}, g.FreeOpenAIUltrafastTimeRanges...),
+		ProfitControlEnabled:          g.ProfitControlEnabled,
+		ProfitMinMargin:               g.ProfitMinMargin,
+		ProfitSafetyBuffer:            g.ProfitSafetyBuffer,
+		ModelPricing:                  g.ModelPricing,
+		ModelRouting:                  g.ModelRouting,
+		ModelRoutingEnabled:           g.ModelRoutingEnabled,
+		MCPXMLInject:                  g.MCPXMLInject,
+		DefaultMappedModel:            g.DefaultMappedModel,
+		MessagesDispatchModelConfig:   g.MessagesDispatchModelConfig,
+		ModelAllowlist:                g.ModelAllowlist,
+		CodexModelsManifestConfig:     g.CodexModelsManifestConfig,
+		SupportedModelScopes:          g.SupportedModelScopes,
+		AccountCount:                  g.AccountCount,
+		ActiveAccountCount:            g.ActiveAccountCount,
+		RateLimitedAccountCount:       g.RateLimitedAccountCount,
+		SortOrder:                     g.SortOrder,
 	}
 	if len(g.AccountGroups) > 0 {
 		out.AccountGroups = make([]AccountGroup, 0, len(g.AccountGroups))
@@ -702,6 +705,9 @@ func usageLogFromServiceUser(l *service.UsageLog) UsageLog {
 		RequestID:                 l.RequestID,
 		Model:                     requestedModel,
 		ServiceTier:               l.ServiceTier,
+		FreeServiceTier:           l.FreeServiceTier,
+		UpstreamServiceTier:       l.UpstreamServiceTier,
+		UpstreamSpeedMetadata:     userFacingUpstreamSpeedMetadata(l.UpstreamSpeedMetadata),
 		ReasoningEffort:           userFacingReasoningEffort(l),
 		InboundEndpoint:           l.InboundEndpoint,
 		GroupID:                   l.GroupID,
@@ -771,6 +777,7 @@ func UsageLogFromServiceAdmin(l *service.UsageLog) *AdminUsageLog {
 	}
 	usageLog := usageLogFromServiceUser(l)
 	usageLog.UpstreamEndpoint = l.UpstreamEndpoint
+	usageLog.UpstreamSpeedMetadata = l.UpstreamSpeedMetadata
 	return &AdminUsageLog{
 		UsageLog:                usageLog,
 		UpstreamModel:           l.UpstreamModel,

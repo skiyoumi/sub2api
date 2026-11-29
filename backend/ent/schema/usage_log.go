@@ -4,6 +4,8 @@ package schema
 import (
 	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/domain"
+
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
@@ -68,6 +70,8 @@ func (UsageLog) Fields() []ent.Field {
 		field.String("model_mapping_chain").MaxLen(500).Optional().Nillable().Comment("模型映射链"),
 		field.String("billing_tier").MaxLen(50).Optional().Nillable().Comment("计费层级标签"),
 		field.String("billing_mode").MaxLen(20).Optional().Nillable().Comment("计费模式：token/per_request/image"),
+		field.Bool("free_service_tier").Default(false),
+		field.String("upstream_service_tier").MaxLen(32).Optional().Nillable(),
 		field.Int64("group_id").
 			Optional().
 			Nillable(),
@@ -190,6 +194,8 @@ func (UsageLog) Fields() []ent.Field {
 			Default(time.Now).
 			Immutable().
 			SchemaType(map[string]string{dialect.Postgres: "timestamptz"}),
+		field.JSON("upstream_speed_metadata", &domain.UpstreamSpeedMetadata{}).
+			Optional().SchemaType(map[string]string{dialect.Postgres: "jsonb"}),
 	}
 }
 

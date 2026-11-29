@@ -2,12 +2,31 @@ import { describe, expect, it } from "vitest";
 
 import {
   normalizeGroupOpenAIFast,
+  cloneFreeOpenAIFastTimeRanges,
+  isValidFreeOpenAIFastTimeRange,
   supportsGroupOpenAIFast,
 } from "../groupsOpenAIFast";
 import en from "@/i18n/locales/en/admin/overview";
 import zh from "@/i18n/locales/zh/admin/overview";
 
 describe("groupsOpenAIFast", () => {
+  it("keeps omitted windows all-day and clones stored windows for editing", () => {
+    expect(cloneFreeOpenAIFastTimeRanges()).toEqual([]);
+    expect(cloneFreeOpenAIFastTimeRanges(null)).toEqual([]);
+    const source = [{ start: "22:00", end: "02:00" }];
+    const edit = cloneFreeOpenAIFastTimeRanges(source);
+    edit[0].start = "23:00";
+    expect(source[0].start).toBe("22:00");
+  });
+
+  it.each([
+    ["09:00", "11:00", true], ["22:00", "02:00", true],
+    ["", "", false], ["09:00", "", false], ["09:00", "09:00", false],
+    ["9:00", "11:00", false], ["24:00", "11:00", false], ["09:60", "11:00", false],
+  ])("validates daily time range %s–%s", (start, end, valid) => {
+    expect(isValidFreeOpenAIFastTimeRange({ start, end })).toBe(valid);
+  });
+
   it("supports OpenAI and composite groups", () => {
     expect(supportsGroupOpenAIFast("openai")).toBe(true);
     expect(supportsGroupOpenAIFast("composite")).toBe(true);

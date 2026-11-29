@@ -246,6 +246,9 @@ func TestUpstreamResponseModelObserverServiceTierUntypedPayloads(t *testing.T) {
 		auto := &upstreamResponseModelObserver{}
 		auto.ObserveOpenAI([]byte(`{"id":"resp_2","object":"response","model":"gpt-5.6-sol","service_tier":"auto"}`), "")
 		require.Equal(t, "", auto.ServiceTier())
+		ultra := &upstreamResponseModelObserver{}
+		ultra.ObserveOpenAI([]byte(`{"model":"gpt-6-astra","service_tier":"ultrafast"}`), "")
+		require.Equal(t, "ultrafast", ultra.ServiceTier())
 	})
 
 	t.Run("model-free deltas never declare a tier", func(t *testing.T) {

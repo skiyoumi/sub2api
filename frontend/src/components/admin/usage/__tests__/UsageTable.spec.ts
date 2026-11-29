@@ -46,6 +46,7 @@ const messages: Record<string, string> = {
   'usage.serviceTier': 'Service tier',
   'usage.serviceTierPriority': 'Fast',
   'usage.serviceTierUltrafast': 'Ultrafast',
+  'usage.serviceTierFree': '免费',
   'usage.serviceTierFlex': 'Flex',
   'usage.serviceTierStandard': 'Standard',
   'usage.rate': 'Rate',
@@ -145,6 +146,44 @@ const baseImageRow = {
 }
 
 describe('admin UsageTable tooltip', () => {
+  it('shows request-time free tier badges in the price column', () => {
+    const wrapper = mount(UsageTable, {
+      props: { data: [
+        { ...baseImageRow, request_id: 'free-fast', service_tier: 'priority', free_service_tier: true },
+        { ...baseImageRow, request_id: 'free-ultra', service_tier: 'ultrafast', free_service_tier: true },
+        { ...baseImageRow, request_id: 'paid-ultra', service_tier: 'ultrafast', free_service_tier: false },
+        { ...baseImageRow, request_id: 'old-fast', service_tier: 'priority' },
+      ], loading: false, columns: [] },
+      global: { stubs: { DataTable: DataTableStub, EmptyState: true, Icon: true, Teleport: true } },
+    })
+    expect(wrapper.findAll('[data-testid="usage-fast-badge"]').map(badge => badge.text()))
+      .toEqual(['Fast · 免费', 'Ultrafast · 免费', 'Ultrafast', 'Fast'])
+    wrapper.unmount()
+  })
+
+  it('shows the observed tier in the price column but keeps the original cost breakdown', async () => {
+    const wrapper = mount(UsageTable, {
+      props: { data: [{
+        ...baseImageRow,
+        service_tier: null,
+        upstream_service_tier: 'ultrafast',
+        upstream_speed_metadata: {
+          source: 'chiyi_headers', basis: 'dispatch_declaration', status: 'valid',
+          speed: 'ultrafast', billing: 'free', multiplier: 1, applied: false,
+        },
+      }], loading: false, columns: [] },
+      global: { stubs: { DataTable: DataTableStub, EmptyState: true, Icon: true, Teleport: true } },
+    })
+    expect(wrapper.get('[data-testid="usage-fast-badge"]').text()).toBe('Ultrafast')
+    const triggers = wrapper.findAll('.group.relative')
+    await triggers[triggers.length - 1].trigger('mouseenter')
+    await nextTick()
+    const details = wrapper.get('.fixed').text()
+    expect(details).toContain('Service tierStandard')
+    expect(details).toContain('Rate')
+    expect(details).not.toMatch(/billingServiceTier|upstreamServiceTier|upstreamSpeed|speedDeclarationHint|ultrafast/i)
+    wrapper.unmount()
+  })
   it('shows the two OpenAI cache-write buckets without Anthropic lifetime labels', async () => {
     const row = { ...baseImageRow, image_count: 0, billing_mode: 'token', cache_creation_tokens: 2399, cache_creation_30m_tokens: 9, cache_creation_12h_tokens: 2390 }
     const wrapper = mount(UsageTable, {

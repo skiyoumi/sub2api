@@ -1066,6 +1066,25 @@ describe('EditAccountModal', () => {
     expect(updateAccountMock.mock.calls[0]?.[1]?.extra).not.toHaveProperty('upstream_request_id_header')
   })
 
+  it.each(['follow', ''])('updates or clears the Chiyi speed mode %s while retaining unrelated extras', async mode => {
+    const account = buildAccount()
+    account.extra = { chiyi_speed_mode: 'observe', runtime_marker: 7, upstream_request_id_header: 'X-Request-ID' }
+    updateAccountMock.mockReset()
+    checkMixedChannelRiskMock.mockReset()
+    checkMixedChannelRiskMock.mockResolvedValue({ has_risk: false })
+    updateAccountMock.mockResolvedValue(account)
+    const wrapper = mountModal(account)
+    expect((wrapper.get('[data-testid="chiyi-speed-mode"]').element as HTMLSelectElement).value).toBe('observe')
+    await wrapper.get('[data-testid="chiyi-speed-mode"]').setValue(mode)
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    const extra = updateAccountMock.mock.calls[0]?.[1]?.extra
+    expect(updateAccountMock).toHaveBeenCalledTimes(1)
+    expect(extra?.runtime_marker).toBe(7)
+    expect(extra?.upstream_request_id_header).toBe('X-Request-ID')
+    if (mode) expect(extra?.chiyi_speed_mode).toBe(mode)
+    else expect(extra).not.toHaveProperty('chiyi_speed_mode')
+  })
+
   it('writes images_url_to_b64_json into extra when toggled on', async () => {
     const account = buildAccount()
     updateAccountMock.mockReset()

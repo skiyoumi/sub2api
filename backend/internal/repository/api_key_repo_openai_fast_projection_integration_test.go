@@ -18,6 +18,7 @@ func TestGetByKeyForAuthCarriesGroupForceOpenAIFast(t *testing.T) {
 	group := mustCreateGroup(t, integrationEntClient, &service.Group{
 		Name: fmt.Sprintf("fast-proj-group-%d", suffix), Platform: service.PlatformOpenAI,
 		RateMultiplier: 1, ForceOpenAIFast: true, FreeOpenAIFast: true,
+		FreeOpenAIFastTimeRanges: []service.DailyTimeRange{{Start: "22:00", End: "02:00"}},
 	})
 	user := mustCreateUser(t, integrationEntClient, &service.User{
 		Email: fmt.Sprintf("fast-proj-%d@example.com", suffix), Concurrency: 5,
@@ -43,6 +44,7 @@ func TestGetByKeyForAuthCarriesGroupForceOpenAIFast(t *testing.T) {
 	require.NotNil(t, got.Group)
 	require.True(t, got.Group.ForceOpenAIFast)
 	require.True(t, got.Group.FreeOpenAIFast)
+	require.Equal(t, group.FreeOpenAIFastTimeRanges, got.Group.FreeOpenAIFastTimeRanges)
 }
 
 func TestGetByKeyForAuthCarriesGroupForceOpenAIUltrafast(t *testing.T) {
@@ -51,6 +53,7 @@ func TestGetByKeyForAuthCarriesGroupForceOpenAIUltrafast(t *testing.T) {
 	group := mustCreateGroup(t, integrationEntClient, &service.Group{
 		Name: fmt.Sprintf("ultrafast-proj-group-%d", suffix), Platform: service.PlatformOpenAI,
 		RateMultiplier: 1, ForceOpenAIUltrafast: true,
+		FreeOpenAIUltrafast: true, FreeOpenAIUltrafastTimeRanges: []service.DailyTimeRange{{Start: "22:00", End: "02:00"}},
 	})
 	user := mustCreateUser(t, integrationEntClient, &service.User{
 		Email: fmt.Sprintf("ultrafast-proj-%d@example.com", suffix), Concurrency: 5,
@@ -75,5 +78,7 @@ func TestGetByKeyForAuthCarriesGroupForceOpenAIUltrafast(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, got.Group)
 	require.True(t, got.Group.ForceOpenAIUltrafast)
+	require.True(t, got.Group.FreeOpenAIUltrafast)
+	require.Equal(t, group.FreeOpenAIUltrafastTimeRanges, got.Group.FreeOpenAIUltrafastTimeRanges)
 	require.False(t, got.Group.ForceOpenAIFast)
 }

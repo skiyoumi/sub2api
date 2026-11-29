@@ -17,6 +17,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/usagelog"
 	"github.com/Wei-Shaw/sub2api/ent/user"
 	"github.com/Wei-Shaw/sub2api/ent/usersubscription"
+	"github.com/Wei-Shaw/sub2api/internal/domain"
 )
 
 // UsageLogCreate is the builder for creating a UsageLog entity.
@@ -165,6 +166,34 @@ func (_c *UsageLogCreate) SetBillingMode(v string) *UsageLogCreate {
 func (_c *UsageLogCreate) SetNillableBillingMode(v *string) *UsageLogCreate {
 	if v != nil {
 		_c.SetBillingMode(*v)
+	}
+	return _c
+}
+
+// SetFreeServiceTier sets the "free_service_tier" field.
+func (_c *UsageLogCreate) SetFreeServiceTier(v bool) *UsageLogCreate {
+	_c.mutation.SetFreeServiceTier(v)
+	return _c
+}
+
+// SetNillableFreeServiceTier sets the "free_service_tier" field if the given value is not nil.
+func (_c *UsageLogCreate) SetNillableFreeServiceTier(v *bool) *UsageLogCreate {
+	if v != nil {
+		_c.SetFreeServiceTier(*v)
+	}
+	return _c
+}
+
+// SetUpstreamServiceTier sets the "upstream_service_tier" field.
+func (_c *UsageLogCreate) SetUpstreamServiceTier(v string) *UsageLogCreate {
+	_c.mutation.SetUpstreamServiceTier(v)
+	return _c
+}
+
+// SetNillableUpstreamServiceTier sets the "upstream_service_tier" field if the given value is not nil.
+func (_c *UsageLogCreate) SetNillableUpstreamServiceTier(v *string) *UsageLogCreate {
+	if v != nil {
+		_c.SetUpstreamServiceTier(*v)
 	}
 	return _c
 }
@@ -589,6 +618,12 @@ func (_c *UsageLogCreate) SetNillableImageSizeSource(v *string) *UsageLogCreate 
 	return _c
 }
 
+// SetUpstreamSpeedMetadata sets the "upstream_speed_metadata" field.
+func (_c *UsageLogCreate) SetUpstreamSpeedMetadata(v *domain.UpstreamSpeedMetadata) *UsageLogCreate {
+	_c.mutation.SetUpstreamSpeedMetadata(v)
+	return _c
+}
+
 // SetImageSizeBreakdown sets the "image_size_breakdown" field.
 func (_c *UsageLogCreate) SetImageSizeBreakdown(v map[string]int) *UsageLogCreate {
 	_c.mutation.SetImageSizeBreakdown(v)
@@ -725,6 +760,10 @@ func (_c *UsageLogCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *UsageLogCreate) defaults() {
+	if _, ok := _c.mutation.FreeServiceTier(); !ok {
+		v := usagelog.DefaultFreeServiceTier
+		_c.mutation.SetFreeServiceTier(v)
+	}
 	if _, ok := _c.mutation.InputTokens(); !ok {
 		v := usagelog.DefaultInputTokens
 		_c.mutation.SetInputTokens(v)
@@ -870,6 +909,14 @@ func (_c *UsageLogCreate) check() error {
 	if v, ok := _c.mutation.BillingMode(); ok {
 		if err := usagelog.BillingModeValidator(v); err != nil {
 			return &ValidationError{Name: "billing_mode", err: fmt.Errorf(`ent: validator failed for field "UsageLog.billing_mode": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.FreeServiceTier(); !ok {
+		return &ValidationError{Name: "free_service_tier", err: errors.New(`ent: missing required field "UsageLog.free_service_tier"`)}
+	}
+	if v, ok := _c.mutation.UpstreamServiceTier(); ok {
+		if err := usagelog.UpstreamServiceTierValidator(v); err != nil {
+			return &ValidationError{Name: "upstream_service_tier", err: fmt.Errorf(`ent: validator failed for field "UsageLog.upstream_service_tier": %w`, err)}
 		}
 	}
 	if _, ok := _c.mutation.InputTokens(); !ok {
@@ -1049,6 +1096,14 @@ func (_c *UsageLogCreate) createSpec() (*UsageLog, *sqlgraph.CreateSpec) {
 		_spec.SetField(usagelog.FieldBillingMode, field.TypeString, value)
 		_node.BillingMode = &value
 	}
+	if value, ok := _c.mutation.FreeServiceTier(); ok {
+		_spec.SetField(usagelog.FieldFreeServiceTier, field.TypeBool, value)
+		_node.FreeServiceTier = value
+	}
+	if value, ok := _c.mutation.UpstreamServiceTier(); ok {
+		_spec.SetField(usagelog.FieldUpstreamServiceTier, field.TypeString, value)
+		_node.UpstreamServiceTier = &value
+	}
 	if value, ok := _c.mutation.InputTokens(); ok {
 		_spec.SetField(usagelog.FieldInputTokens, field.TypeInt, value)
 		_node.InputTokens = value
@@ -1164,6 +1219,10 @@ func (_c *UsageLogCreate) createSpec() (*UsageLog, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ImageSizeBreakdown(); ok {
 		_spec.SetField(usagelog.FieldImageSizeBreakdown, field.TypeJSON, value)
 		_node.ImageSizeBreakdown = value
+	}
+	if value, ok := _c.mutation.UpstreamSpeedMetadata(); ok {
+		_spec.SetField(usagelog.FieldUpstreamSpeedMetadata, field.TypeJSON, value)
+		_node.UpstreamSpeedMetadata = value
 	}
 	if value, ok := _c.mutation.VideoCount(); ok {
 		_spec.SetField(usagelog.FieldVideoCount, field.TypeInt, value)
@@ -1529,6 +1588,36 @@ func (u *UsageLogUpsert) UpdateBillingMode() *UsageLogUpsert {
 // ClearBillingMode clears the value of the "billing_mode" field.
 func (u *UsageLogUpsert) ClearBillingMode() *UsageLogUpsert {
 	u.SetNull(usagelog.FieldBillingMode)
+	return u
+}
+
+// SetFreeServiceTier sets the "free_service_tier" field.
+func (u *UsageLogUpsert) SetFreeServiceTier(v bool) *UsageLogUpsert {
+	u.Set(usagelog.FieldFreeServiceTier, v)
+	return u
+}
+
+// UpdateFreeServiceTier sets the "free_service_tier" field to the value that was provided on create.
+func (u *UsageLogUpsert) UpdateFreeServiceTier() *UsageLogUpsert {
+	u.SetExcluded(usagelog.FieldFreeServiceTier)
+	return u
+}
+
+// SetUpstreamServiceTier sets the "upstream_service_tier" field.
+func (u *UsageLogUpsert) SetUpstreamServiceTier(v string) *UsageLogUpsert {
+	u.Set(usagelog.FieldUpstreamServiceTier, v)
+	return u
+}
+
+// UpdateUpstreamServiceTier sets the "upstream_service_tier" field to the value that was provided on create.
+func (u *UsageLogUpsert) UpdateUpstreamServiceTier() *UsageLogUpsert {
+	u.SetExcluded(usagelog.FieldUpstreamServiceTier)
+	return u
+}
+
+// ClearUpstreamServiceTier clears the value of the "upstream_service_tier" field.
+func (u *UsageLogUpsert) ClearUpstreamServiceTier() *UsageLogUpsert {
+	u.SetNull(usagelog.FieldUpstreamServiceTier)
 	return u
 }
 
@@ -2078,6 +2167,20 @@ func (u *UsageLogUpsert) ClearImageSizeSource() *UsageLogUpsert {
 	return u
 }
 
+// SetUpstreamSpeedMetadata sets the "upstream_speed_metadata" field.
+func (u *UsageLogUpsert) SetUpstreamSpeedMetadata(v *domain.UpstreamSpeedMetadata) *UsageLogUpsert {
+	u.Set(usagelog.FieldUpstreamSpeedMetadata, v)
+	return u
+}
+func (u *UsageLogUpsert) UpdateUpstreamSpeedMetadata() *UsageLogUpsert {
+	u.SetExcluded(usagelog.FieldUpstreamSpeedMetadata)
+	return u
+}
+func (u *UsageLogUpsert) ClearUpstreamSpeedMetadata() *UsageLogUpsert {
+	u.SetNull(usagelog.FieldUpstreamSpeedMetadata)
+	return u
+}
+
 // SetImageSizeBreakdown sets the "image_size_breakdown" field.
 func (u *UsageLogUpsert) SetImageSizeBreakdown(v map[string]int) *UsageLogUpsert {
 	u.Set(usagelog.FieldImageSizeBreakdown, v)
@@ -2455,6 +2558,41 @@ func (u *UsageLogUpsertOne) UpdateBillingMode() *UsageLogUpsertOne {
 func (u *UsageLogUpsertOne) ClearBillingMode() *UsageLogUpsertOne {
 	return u.Update(func(s *UsageLogUpsert) {
 		s.ClearBillingMode()
+	})
+}
+
+// SetFreeServiceTier sets the "free_service_tier" field.
+func (u *UsageLogUpsertOne) SetFreeServiceTier(v bool) *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.SetFreeServiceTier(v)
+	})
+}
+
+// UpdateFreeServiceTier sets the "free_service_tier" field to the value that was provided on create.
+func (u *UsageLogUpsertOne) UpdateFreeServiceTier() *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.UpdateFreeServiceTier()
+	})
+}
+
+// SetUpstreamServiceTier sets the "upstream_service_tier" field.
+func (u *UsageLogUpsertOne) SetUpstreamServiceTier(v string) *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.SetUpstreamServiceTier(v)
+	})
+}
+
+// UpdateUpstreamServiceTier sets the "upstream_service_tier" field to the value that was provided on create.
+func (u *UsageLogUpsertOne) UpdateUpstreamServiceTier() *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.UpdateUpstreamServiceTier()
+	})
+}
+
+// ClearUpstreamServiceTier clears the value of the "upstream_service_tier" field.
+func (u *UsageLogUpsertOne) ClearUpstreamServiceTier() *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.ClearUpstreamServiceTier()
 	})
 }
 
@@ -3095,6 +3233,17 @@ func (u *UsageLogUpsertOne) ClearImageSizeSource() *UsageLogUpsertOne {
 	})
 }
 
+// SetUpstreamSpeedMetadata sets the "upstream_speed_metadata" field.
+func (u *UsageLogUpsertOne) SetUpstreamSpeedMetadata(v *domain.UpstreamSpeedMetadata) *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) { s.SetUpstreamSpeedMetadata(v) })
+}
+func (u *UsageLogUpsertOne) UpdateUpstreamSpeedMetadata() *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) { s.UpdateUpstreamSpeedMetadata() })
+}
+func (u *UsageLogUpsertOne) ClearUpstreamSpeedMetadata() *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) { s.ClearUpstreamSpeedMetadata() })
+}
+
 // SetImageSizeBreakdown sets the "image_size_breakdown" field.
 func (u *UsageLogUpsertOne) SetImageSizeBreakdown(v map[string]int) *UsageLogUpsertOne {
 	return u.Update(func(s *UsageLogUpsert) {
@@ -3653,6 +3802,41 @@ func (u *UsageLogUpsertBulk) UpdateBillingMode() *UsageLogUpsertBulk {
 func (u *UsageLogUpsertBulk) ClearBillingMode() *UsageLogUpsertBulk {
 	return u.Update(func(s *UsageLogUpsert) {
 		s.ClearBillingMode()
+	})
+}
+
+// SetFreeServiceTier sets the "free_service_tier" field.
+func (u *UsageLogUpsertBulk) SetFreeServiceTier(v bool) *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.SetFreeServiceTier(v)
+	})
+}
+
+// UpdateFreeServiceTier sets the "free_service_tier" field to the value that was provided on create.
+func (u *UsageLogUpsertBulk) UpdateFreeServiceTier() *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.UpdateFreeServiceTier()
+	})
+}
+
+// SetUpstreamServiceTier sets the "upstream_service_tier" field.
+func (u *UsageLogUpsertBulk) SetUpstreamServiceTier(v string) *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.SetUpstreamServiceTier(v)
+	})
+}
+
+// UpdateUpstreamServiceTier sets the "upstream_service_tier" field to the value that was provided on create.
+func (u *UsageLogUpsertBulk) UpdateUpstreamServiceTier() *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.UpdateUpstreamServiceTier()
+	})
+}
+
+// ClearUpstreamServiceTier clears the value of the "upstream_service_tier" field.
+func (u *UsageLogUpsertBulk) ClearUpstreamServiceTier() *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.ClearUpstreamServiceTier()
 	})
 }
 
@@ -4291,6 +4475,17 @@ func (u *UsageLogUpsertBulk) ClearImageSizeSource() *UsageLogUpsertBulk {
 	return u.Update(func(s *UsageLogUpsert) {
 		s.ClearImageSizeSource()
 	})
+}
+
+// SetUpstreamSpeedMetadata sets the "upstream_speed_metadata" field.
+func (u *UsageLogUpsertBulk) SetUpstreamSpeedMetadata(v *domain.UpstreamSpeedMetadata) *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) { s.SetUpstreamSpeedMetadata(v) })
+}
+func (u *UsageLogUpsertBulk) UpdateUpstreamSpeedMetadata() *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) { s.UpdateUpstreamSpeedMetadata() })
+}
+func (u *UsageLogUpsertBulk) ClearUpstreamSpeedMetadata() *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) { s.ClearUpstreamSpeedMetadata() })
 }
 
 // SetImageSizeBreakdown sets the "image_size_breakdown" field.

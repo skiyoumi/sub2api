@@ -768,6 +768,14 @@ export default {
       apiKeyPlaceholder: 'sk-ant-api03-...',
       apiKeyHint: '您的 Claude Console API Key',
       upstreamRequestIdHeader: '上游ID',
+      chiyiSpeed: {
+        title: '词易速度响应头',
+        disabled: '关闭（保持原有计费）',
+        observe: '仅记录上游声明',
+        follow: '跟随上游速度倍率计费',
+        hint: '仅适用于词易或兼容该响应头协议的 OpenAI API Key 上游。声明会写入每次用量记录；仅记录模式不改变收费。',
+        followHint: '以响应头倍率替代本地速度加价，不重复叠加。成功 HTTP 响应缺头或声明异常时按普通价处理并记录；本地分组免费规则仍可减免客户溢价。'
+      },
       upstreamRequestIdHeaderPlaceholder: '留空不记录',
       upstreamRequestIdHeaderHelp: {
         intro: '填写直接上游在响应头中声明请求标识的头名，记录到用量明细的“上游ID”列；留空则不记录。',

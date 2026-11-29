@@ -175,6 +175,7 @@ func (s *OpenAIGatewayService) bufferChatCompletionsAsResponses(
 	return &OpenAIForwardResult{
 		RequestID:                     requestID,
 		UpstreamHeaders:               resp.Header,
+		UpstreamHTTPStatus:            resp.StatusCode,
 		Usage:                         usage,
 		Model:                         originalModel,
 		BillingModel:                  billingModel,
@@ -249,6 +250,7 @@ func (s *OpenAIGatewayService) streamChatCompletionsAsResponses(
 		return &OpenAIForwardResult{
 			RequestID:                     requestID,
 			UpstreamHeaders:               resp.Header,
+			UpstreamHTTPStatus:            resp.StatusCode,
 			Usage:                         scan.Usage,
 			Model:                         originalModel,
 			BillingModel:                  billingModel,
@@ -267,6 +269,7 @@ func (s *OpenAIGatewayService) streamChatCompletionsAsResponses(
 		return &OpenAIForwardResult{
 			RequestID:                     requestID,
 			UpstreamHeaders:               resp.Header,
+			UpstreamHTTPStatus:            resp.StatusCode,
 			Usage:                         scan.Usage,
 			Model:                         originalModel,
 			BillingModel:                  billingModel,
@@ -301,6 +304,7 @@ func (s *OpenAIGatewayService) streamChatCompletionsAsResponses(
 	return &OpenAIForwardResult{
 		RequestID:                     requestID,
 		UpstreamHeaders:               resp.Header,
+		UpstreamHTTPStatus:            resp.StatusCode,
 		Usage:                         scan.Usage,
 		Model:                         originalModel,
 		BillingModel:                  billingModel,

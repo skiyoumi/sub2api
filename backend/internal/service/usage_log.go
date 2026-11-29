@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/Wei-Shaw/sub2api/internal/domain"
 )
 
 const (
@@ -131,6 +133,11 @@ type UsageLog struct {
 	// ServiceTier records the billable request tier, e.g. OpenAI "priority" / "flex"
 	// or Anthropic "fast".
 	ServiceTier *string
+	// FreeServiceTier records an applied Standard-price waiver at request time.
+	FreeServiceTier bool
+	// UpstreamServiceTier is the response observation, independent of billing.
+	UpstreamServiceTier   *string
+	UpstreamSpeedMetadata *domain.UpstreamSpeedMetadata
 	// ReasoningEffort is the effective effort recorded for this request after
 	// group policy rewriting and model-family remapping (e.g. max -> xhigh).
 	// OpenAI: "low" / "medium" / "high" / "xhigh"; Claude: "low" / "medium" / "high" / "max".

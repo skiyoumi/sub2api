@@ -15,6 +15,16 @@ type ServiceTierBillingResolution struct {
 	Downgraded bool   // Billing is cheaper than Requested
 }
 
+// usageUpstreamServiceTier records only recognized response tiers. Unknown
+// provider metadata must not invalidate the usage insert or imply a Fast hit.
+func usageUpstreamServiceTier(observed string) *string {
+	tier := normalizeBillingServiceTier(observed)
+	if _, known := serviceTierCostRank(tier); !known || tier == "" {
+		return nil
+	}
+	return &tier
+}
+
 // ResolveBillingServiceTier picks the tier to bill. The upstream declaration is
 // trusted only to lower the bill: a request served below the tier it asked for
 // (OpenAI "priority" answered with service_tier "default", Anthropic speed=fast

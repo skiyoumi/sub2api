@@ -16,6 +16,7 @@ func TestAPIKeyAuthSnapshotGroupForceOpenAIFastRoundtrip(t *testing.T) {
 		Group: &Group{
 			ID: groupID, Name: "fast-roundtrip", Platform: PlatformOpenAI, Status: StatusActive,
 			Hydrated: true, ForceOpenAIFast: true, FreeOpenAIFast: true,
+			FreeOpenAIFastTimeRanges: []DailyTimeRange{{Start: "22:00", End: "02:00"}},
 		},
 	}
 	svc := &APIKeyService{}
@@ -32,6 +33,9 @@ func TestAPIKeyAuthSnapshotGroupForceOpenAIFastRoundtrip(t *testing.T) {
 	require.True(t, materialized.Group.Hydrated)
 	require.True(t, materialized.Group.ForceOpenAIFast)
 	require.True(t, materialized.Group.FreeOpenAIFast)
+	require.Equal(t, apiKey.Group.FreeOpenAIFastTimeRanges, materialized.Group.FreeOpenAIFastTimeRanges)
+	materialized.Group.FreeOpenAIFastTimeRanges[0].Start = "23:00"
+	require.Equal(t, "22:00", cached.Snapshot.Group.FreeOpenAIFastTimeRanges[0].Start)
 	require.Equal(t, apiKeyAuthSnapshotVersion, cached.Snapshot.Version)
 }
 
@@ -43,6 +47,8 @@ func TestAPIKeyAuthSnapshotGroupForceOpenAIUltrafastRoundtrip(t *testing.T) {
 		Group: &Group{
 			ID: groupID, Name: "ultrafast-roundtrip", Platform: PlatformOpenAI, Status: StatusActive,
 			Hydrated: true, ForceOpenAIUltrafast: true,
+			FreeOpenAIUltrafast: true,
+			FreeOpenAIUltrafastTimeRanges: []DailyTimeRange{{Start: "09:00", End: "11:00"}},
 		},
 	}
 	svc := &APIKeyService{}
@@ -58,5 +64,9 @@ func TestAPIKeyAuthSnapshotGroupForceOpenAIUltrafastRoundtrip(t *testing.T) {
 	require.True(t, used)
 	require.NotNil(t, materialized.Group)
 	require.True(t, materialized.Group.ForceOpenAIUltrafast)
+	require.True(t, materialized.Group.FreeOpenAIUltrafast)
+	require.Equal(t, apiKey.Group.FreeOpenAIUltrafastTimeRanges, materialized.Group.FreeOpenAIUltrafastTimeRanges)
+	materialized.Group.FreeOpenAIUltrafastTimeRanges[0].Start = "10:00"
+	require.Equal(t, "09:00", cached.Snapshot.Group.FreeOpenAIUltrafastTimeRanges[0].Start)
 	require.False(t, materialized.Group.ForceOpenAIFast)
 }

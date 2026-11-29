@@ -17,6 +17,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/usagelog"
 	"github.com/Wei-Shaw/sub2api/ent/user"
 	"github.com/Wei-Shaw/sub2api/ent/usersubscription"
+	"github.com/Wei-Shaw/sub2api/internal/domain"
 )
 
 // UsageLogUpdate is the builder for updating UsageLog entities.
@@ -266,6 +267,40 @@ func (_u *UsageLogUpdate) SetNillableBillingMode(v *string) *UsageLogUpdate {
 // ClearBillingMode clears the value of the "billing_mode" field.
 func (_u *UsageLogUpdate) ClearBillingMode() *UsageLogUpdate {
 	_u.mutation.ClearBillingMode()
+	return _u
+}
+
+// SetFreeServiceTier sets the "free_service_tier" field.
+func (_u *UsageLogUpdate) SetFreeServiceTier(v bool) *UsageLogUpdate {
+	_u.mutation.SetFreeServiceTier(v)
+	return _u
+}
+
+// SetNillableFreeServiceTier sets the "free_service_tier" field if the given value is not nil.
+func (_u *UsageLogUpdate) SetNillableFreeServiceTier(v *bool) *UsageLogUpdate {
+	if v != nil {
+		_u.SetFreeServiceTier(*v)
+	}
+	return _u
+}
+
+// SetUpstreamServiceTier sets the "upstream_service_tier" field.
+func (_u *UsageLogUpdate) SetUpstreamServiceTier(v string) *UsageLogUpdate {
+	_u.mutation.SetUpstreamServiceTier(v)
+	return _u
+}
+
+// SetNillableUpstreamServiceTier sets the "upstream_service_tier" field if the given value is not nil.
+func (_u *UsageLogUpdate) SetNillableUpstreamServiceTier(v *string) *UsageLogUpdate {
+	if v != nil {
+		_u.SetUpstreamServiceTier(*v)
+	}
+	return _u
+}
+
+// ClearUpstreamServiceTier clears the value of the "upstream_service_tier" field.
+func (_u *UsageLogUpdate) ClearUpstreamServiceTier() *UsageLogUpdate {
+	_u.mutation.ClearUpstreamServiceTier()
 	return _u
 }
 
@@ -895,6 +930,16 @@ func (_u *UsageLogUpdate) ClearImageSizeSource() *UsageLogUpdate {
 	return _u
 }
 
+// SetUpstreamSpeedMetadata sets the "upstream_speed_metadata" field.
+func (_u *UsageLogUpdate) SetUpstreamSpeedMetadata(v *domain.UpstreamSpeedMetadata) *UsageLogUpdate {
+	_u.mutation.SetUpstreamSpeedMetadata(v)
+	return _u
+}
+func (_u *UsageLogUpdate) ClearUpstreamSpeedMetadata() *UsageLogUpdate {
+	_u.mutation.ClearUpstreamSpeedMetadata()
+	return _u
+}
+
 // SetImageSizeBreakdown sets the "image_size_breakdown" field.
 func (_u *UsageLogUpdate) SetImageSizeBreakdown(v map[string]int) *UsageLogUpdate {
 	_u.mutation.SetImageSizeBreakdown(v)
@@ -1118,6 +1163,11 @@ func (_u *UsageLogUpdate) check() error {
 			return &ValidationError{Name: "billing_mode", err: fmt.Errorf(`ent: validator failed for field "UsageLog.billing_mode": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.UpstreamServiceTier(); ok {
+		if err := usagelog.UpstreamServiceTierValidator(v); err != nil {
+			return &ValidationError{Name: "upstream_service_tier", err: fmt.Errorf(`ent: validator failed for field "UsageLog.upstream_service_tier": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.UserAgent(); ok {
 		if err := usagelog.UserAgentValidator(v); err != nil {
 			return &ValidationError{Name: "user_agent", err: fmt.Errorf(`ent: validator failed for field "UsageLog.user_agent": %w`, err)}
@@ -1233,6 +1283,15 @@ func (_u *UsageLogUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.BillingModeCleared() {
 		_spec.ClearField(usagelog.FieldBillingMode, field.TypeString)
+	}
+	if value, ok := _u.mutation.FreeServiceTier(); ok {
+		_spec.SetField(usagelog.FieldFreeServiceTier, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.UpstreamServiceTier(); ok {
+		_spec.SetField(usagelog.FieldUpstreamServiceTier, field.TypeString, value)
+	}
+	if _u.mutation.UpstreamServiceTierCleared() {
+		_spec.ClearField(usagelog.FieldUpstreamServiceTier, field.TypeString)
 	}
 	if value, ok := _u.mutation.InputTokens(); ok {
 		_spec.SetField(usagelog.FieldInputTokens, field.TypeInt, value)
@@ -1410,6 +1469,12 @@ func (_u *UsageLogUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ImageSizeBreakdownCleared() {
 		_spec.ClearField(usagelog.FieldImageSizeBreakdown, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.UpstreamSpeedMetadata(); ok {
+		_spec.SetField(usagelog.FieldUpstreamSpeedMetadata, field.TypeJSON, value)
+	}
+	if _u.mutation.UpstreamSpeedMetadataCleared() {
+		_spec.ClearField(usagelog.FieldUpstreamSpeedMetadata, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.VideoCount(); ok {
 		_spec.SetField(usagelog.FieldVideoCount, field.TypeInt, value)
@@ -1834,6 +1899,40 @@ func (_u *UsageLogUpdateOne) SetNillableBillingMode(v *string) *UsageLogUpdateOn
 // ClearBillingMode clears the value of the "billing_mode" field.
 func (_u *UsageLogUpdateOne) ClearBillingMode() *UsageLogUpdateOne {
 	_u.mutation.ClearBillingMode()
+	return _u
+}
+
+// SetFreeServiceTier sets the "free_service_tier" field.
+func (_u *UsageLogUpdateOne) SetFreeServiceTier(v bool) *UsageLogUpdateOne {
+	_u.mutation.SetFreeServiceTier(v)
+	return _u
+}
+
+// SetNillableFreeServiceTier sets the "free_service_tier" field if the given value is not nil.
+func (_u *UsageLogUpdateOne) SetNillableFreeServiceTier(v *bool) *UsageLogUpdateOne {
+	if v != nil {
+		_u.SetFreeServiceTier(*v)
+	}
+	return _u
+}
+
+// SetUpstreamServiceTier sets the "upstream_service_tier" field.
+func (_u *UsageLogUpdateOne) SetUpstreamServiceTier(v string) *UsageLogUpdateOne {
+	_u.mutation.SetUpstreamServiceTier(v)
+	return _u
+}
+
+// SetNillableUpstreamServiceTier sets the "upstream_service_tier" field if the given value is not nil.
+func (_u *UsageLogUpdateOne) SetNillableUpstreamServiceTier(v *string) *UsageLogUpdateOne {
+	if v != nil {
+		_u.SetUpstreamServiceTier(*v)
+	}
+	return _u
+}
+
+// ClearUpstreamServiceTier clears the value of the "upstream_service_tier" field.
+func (_u *UsageLogUpdateOne) ClearUpstreamServiceTier() *UsageLogUpdateOne {
+	_u.mutation.ClearUpstreamServiceTier()
 	return _u
 }
 
@@ -2463,6 +2562,16 @@ func (_u *UsageLogUpdateOne) ClearImageSizeSource() *UsageLogUpdateOne {
 	return _u
 }
 
+// SetUpstreamSpeedMetadata sets the "upstream_speed_metadata" field.
+func (_u *UsageLogUpdateOne) SetUpstreamSpeedMetadata(v *domain.UpstreamSpeedMetadata) *UsageLogUpdateOne {
+	_u.mutation.SetUpstreamSpeedMetadata(v)
+	return _u
+}
+func (_u *UsageLogUpdateOne) ClearUpstreamSpeedMetadata() *UsageLogUpdateOne {
+	_u.mutation.ClearUpstreamSpeedMetadata()
+	return _u
+}
+
 // SetImageSizeBreakdown sets the "image_size_breakdown" field.
 func (_u *UsageLogUpdateOne) SetImageSizeBreakdown(v map[string]int) *UsageLogUpdateOne {
 	_u.mutation.SetImageSizeBreakdown(v)
@@ -2699,6 +2808,11 @@ func (_u *UsageLogUpdateOne) check() error {
 			return &ValidationError{Name: "billing_mode", err: fmt.Errorf(`ent: validator failed for field "UsageLog.billing_mode": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.UpstreamServiceTier(); ok {
+		if err := usagelog.UpstreamServiceTierValidator(v); err != nil {
+			return &ValidationError{Name: "upstream_service_tier", err: fmt.Errorf(`ent: validator failed for field "UsageLog.upstream_service_tier": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.UserAgent(); ok {
 		if err := usagelog.UserAgentValidator(v); err != nil {
 			return &ValidationError{Name: "user_agent", err: fmt.Errorf(`ent: validator failed for field "UsageLog.user_agent": %w`, err)}
@@ -2831,6 +2945,15 @@ func (_u *UsageLogUpdateOne) sqlSave(ctx context.Context) (_node *UsageLog, err 
 	}
 	if _u.mutation.BillingModeCleared() {
 		_spec.ClearField(usagelog.FieldBillingMode, field.TypeString)
+	}
+	if value, ok := _u.mutation.FreeServiceTier(); ok {
+		_spec.SetField(usagelog.FieldFreeServiceTier, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.UpstreamServiceTier(); ok {
+		_spec.SetField(usagelog.FieldUpstreamServiceTier, field.TypeString, value)
+	}
+	if _u.mutation.UpstreamServiceTierCleared() {
+		_spec.ClearField(usagelog.FieldUpstreamServiceTier, field.TypeString)
 	}
 	if value, ok := _u.mutation.InputTokens(); ok {
 		_spec.SetField(usagelog.FieldInputTokens, field.TypeInt, value)
@@ -3008,6 +3131,12 @@ func (_u *UsageLogUpdateOne) sqlSave(ctx context.Context) (_node *UsageLog, err 
 	}
 	if _u.mutation.ImageSizeBreakdownCleared() {
 		_spec.ClearField(usagelog.FieldImageSizeBreakdown, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.UpstreamSpeedMetadata(); ok {
+		_spec.SetField(usagelog.FieldUpstreamSpeedMetadata, field.TypeJSON, value)
+	}
+	if _u.mutation.UpstreamSpeedMetadataCleared() {
+		_spec.ClearField(usagelog.FieldUpstreamSpeedMetadata, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.VideoCount(); ok {
 		_spec.SetField(usagelog.FieldVideoCount, field.TypeInt, value)

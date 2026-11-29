@@ -177,7 +177,10 @@ type AdminGroup struct {
 	ForceOpenAIFast      bool `json:"force_openai_fast"`
 	ForceOpenAIUltrafast bool `json:"force_openai_ultrafast"`
 	// FreeOpenAIFast 是管理端计费策略，用户侧分组 DTO 无需暴露。
-	FreeOpenAIFast bool `json:"free_openai_fast"`
+	FreeOpenAIFast                bool                     `json:"free_openai_fast"`
+	FreeOpenAIFastTimeRanges      []service.DailyTimeRange `json:"free_openai_fast_time_ranges"`
+	FreeOpenAIUltrafast           bool                     `json:"free_openai_ultrafast"`
+	FreeOpenAIUltrafastTimeRanges []service.DailyTimeRange `json:"free_openai_ultrafast_time_ranges"`
 
 	// 分组利润控制（五个 token 平台分组可启用；margin/buffer 为小数存储）。
 	// 仅管理员可见：这三个字段与同响应中的 rate_multiplier 相乘即可反推出
@@ -605,7 +608,10 @@ type UsageLog struct {
 	RequestID string `json:"request_id"`
 	Model     string `json:"model"`
 	// ServiceTier records the OpenAI service tier used for billing, e.g. "priority" / "flex".
-	ServiceTier *string `json:"service_tier,omitempty"`
+	ServiceTier           *string                        `json:"service_tier,omitempty"`
+	FreeServiceTier       bool                           `json:"free_service_tier"`
+	UpstreamServiceTier   *string                        `json:"upstream_service_tier,omitempty"`
+	UpstreamSpeedMetadata *service.UpstreamSpeedMetadata `json:"upstream_speed_metadata,omitempty"`
 	// ReasoningEffort is the client-requested effort (mapping-hidden, like Model).
 	// OpenAI: "low"/"medium"/"high"/"xhigh"; Claude: "low"/"medium"/"high"/"max".
 	// Historical rows without requested_reasoning_effort fall back to the stored effective value.

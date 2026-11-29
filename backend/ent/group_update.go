@@ -1252,6 +1252,44 @@ func (_u *GroupUpdate) AddProfitSafetyBuffer(v float64) *GroupUpdate {
 	return _u
 }
 
+// SetFreeOpenaiFastTimeRanges sets the "free_openai_fast_time_ranges" field.
+func (_u *GroupUpdate) SetFreeOpenaiFastTimeRanges(v []domain.DailyTimeRange) *GroupUpdate {
+	_u.mutation.SetFreeOpenaiFastTimeRanges(v)
+	return _u
+}
+
+// AppendFreeOpenaiFastTimeRanges appends value to the "free_openai_fast_time_ranges" field.
+func (_u *GroupUpdate) AppendFreeOpenaiFastTimeRanges(v []domain.DailyTimeRange) *GroupUpdate {
+	_u.mutation.AppendFreeOpenaiFastTimeRanges(v)
+	return _u
+}
+
+// SetFreeOpenaiUltrafast sets the "free_openai_ultrafast" field.
+func (_u *GroupUpdate) SetFreeOpenaiUltrafast(v bool) *GroupUpdate {
+	_u.mutation.SetFreeOpenaiUltrafast(v)
+	return _u
+}
+
+// SetNillableFreeOpenaiUltrafast sets the "free_openai_ultrafast" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableFreeOpenaiUltrafast(v *bool) *GroupUpdate {
+	if v != nil {
+		_u.SetFreeOpenaiUltrafast(*v)
+	}
+	return _u
+}
+
+// SetFreeOpenaiUltrafastTimeRanges sets the "free_openai_ultrafast_time_ranges" field.
+func (_u *GroupUpdate) SetFreeOpenaiUltrafastTimeRanges(v []domain.DailyTimeRange) *GroupUpdate {
+	_u.mutation.SetFreeOpenaiUltrafastTimeRanges(v)
+	return _u
+}
+
+// AppendFreeOpenaiUltrafastTimeRanges appends value to the "free_openai_ultrafast_time_ranges" field.
+func (_u *GroupUpdate) AppendFreeOpenaiUltrafastTimeRanges(v []domain.DailyTimeRange) *GroupUpdate {
+	_u.mutation.AppendFreeOpenaiUltrafastTimeRanges(v)
+	return _u
+}
+
 // AddAPIKeyIDs adds the "api_keys" edge to the APIKey entity by IDs.
 func (_u *GroupUpdate) AddAPIKeyIDs(ids ...int64) *GroupUpdate {
 	_u.mutation.AddAPIKeyIDs(ids...)
@@ -1959,6 +1997,25 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedProfitSafetyBuffer(); ok {
 		_spec.AddField(group.FieldProfitSafetyBuffer, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.FreeOpenaiFastTimeRanges(); ok {
+		_spec.SetField(group.FieldFreeOpenaiFastTimeRanges, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedFreeOpenaiFastTimeRanges(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, group.FieldFreeOpenaiFastTimeRanges, value)
+		})
+	}
+	if value, ok := _u.mutation.FreeOpenaiUltrafast(); ok {
+		_spec.SetField(group.FieldFreeOpenaiUltrafast, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.FreeOpenaiUltrafastTimeRanges(); ok {
+		_spec.SetField(group.FieldFreeOpenaiUltrafastTimeRanges, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedFreeOpenaiUltrafastTimeRanges(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, group.FieldFreeOpenaiUltrafastTimeRanges, value)
+		})
 	}
 	if _u.mutation.APIKeysCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -3489,6 +3546,44 @@ func (_u *GroupUpdateOne) AddProfitSafetyBuffer(v float64) *GroupUpdateOne {
 	return _u
 }
 
+// SetFreeOpenaiFastTimeRanges sets the "free_openai_fast_time_ranges" field.
+func (_u *GroupUpdateOne) SetFreeOpenaiFastTimeRanges(v []domain.DailyTimeRange) *GroupUpdateOne {
+	_u.mutation.SetFreeOpenaiFastTimeRanges(v)
+	return _u
+}
+
+// AppendFreeOpenaiFastTimeRanges appends value to the "free_openai_fast_time_ranges" field.
+func (_u *GroupUpdateOne) AppendFreeOpenaiFastTimeRanges(v []domain.DailyTimeRange) *GroupUpdateOne {
+	_u.mutation.AppendFreeOpenaiFastTimeRanges(v)
+	return _u
+}
+
+// SetFreeOpenaiUltrafast sets the "free_openai_ultrafast" field.
+func (_u *GroupUpdateOne) SetFreeOpenaiUltrafast(v bool) *GroupUpdateOne {
+	_u.mutation.SetFreeOpenaiUltrafast(v)
+	return _u
+}
+
+// SetNillableFreeOpenaiUltrafast sets the "free_openai_ultrafast" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableFreeOpenaiUltrafast(v *bool) *GroupUpdateOne {
+	if v != nil {
+		_u.SetFreeOpenaiUltrafast(*v)
+	}
+	return _u
+}
+
+// SetFreeOpenaiUltrafastTimeRanges sets the "free_openai_ultrafast_time_ranges" field.
+func (_u *GroupUpdateOne) SetFreeOpenaiUltrafastTimeRanges(v []domain.DailyTimeRange) *GroupUpdateOne {
+	_u.mutation.SetFreeOpenaiUltrafastTimeRanges(v)
+	return _u
+}
+
+// AppendFreeOpenaiUltrafastTimeRanges appends value to the "free_openai_ultrafast_time_ranges" field.
+func (_u *GroupUpdateOne) AppendFreeOpenaiUltrafastTimeRanges(v []domain.DailyTimeRange) *GroupUpdateOne {
+	_u.mutation.AppendFreeOpenaiUltrafastTimeRanges(v)
+	return _u
+}
+
 // AddAPIKeyIDs adds the "api_keys" edge to the APIKey entity by IDs.
 func (_u *GroupUpdateOne) AddAPIKeyIDs(ids ...int64) *GroupUpdateOne {
 	_u.mutation.AddAPIKeyIDs(ids...)
@@ -4226,6 +4321,25 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	}
 	if value, ok := _u.mutation.AddedProfitSafetyBuffer(); ok {
 		_spec.AddField(group.FieldProfitSafetyBuffer, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.FreeOpenaiFastTimeRanges(); ok {
+		_spec.SetField(group.FieldFreeOpenaiFastTimeRanges, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedFreeOpenaiFastTimeRanges(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, group.FieldFreeOpenaiFastTimeRanges, value)
+		})
+	}
+	if value, ok := _u.mutation.FreeOpenaiUltrafast(); ok {
+		_spec.SetField(group.FieldFreeOpenaiUltrafast, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.FreeOpenaiUltrafastTimeRanges(); ok {
+		_spec.SetField(group.FieldFreeOpenaiUltrafastTimeRanges, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedFreeOpenaiUltrafastTimeRanges(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, group.FieldFreeOpenaiUltrafastTimeRanges, value)
+		})
 	}
 	if _u.mutation.APIKeysCleared() {
 		edge := &sqlgraph.EdgeSpec{
