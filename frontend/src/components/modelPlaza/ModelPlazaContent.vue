@@ -13,6 +13,13 @@
       v-html="descriptionHtml"
     ></div>
 
+    <div
+      v-if="cyberChargeNotice"
+      class="rounded-2xl border border-amber-100 bg-amber-50 px-5 py-3 text-sm text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300"
+    >
+      {{ cyberChargeNotice }}
+    </div>
+
     <!-- 未登录提示 -->
     <p
       v-if="!isAuthenticated"
@@ -96,6 +103,12 @@ const descriptionHtml = computed(() => {
   const md = props.response?.description?.trim()
   if (!md) return ''
   return DOMPurify.sanitize(marked.parse(md) as string)
+})
+
+const cyberChargeNotice = computed(() => {
+  const charge = props.response?.cyber_policy_charge
+  if (!charge?.enabled || !Number.isFinite(charge.amount) || charge.amount <= 0) return ''
+  return t('modelPricing.cyberPolicyChargeNotice', { amount: `$${charge.amount.toFixed(2)}` })
 })
 
 /** 生效倍率 = 用户专属倍率 ?? 分组默认倍率。 */

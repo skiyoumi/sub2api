@@ -434,3 +434,209 @@ func TestRecordCyberPolicyEvent_DefaultCountsTowardBan(t *testing.T) {
 	require.Len(t, logs, 1)
 	require.GreaterOrEqual(t, logs[0].ViolationCount, 1, "默认路径行为不变（现状回归）")
 }
+
+type cyberChargeTestUserRepo struct {
+	contentModerationTestUserRepo
+	mu            sync.Mutex
+	calls         int
+	lastAmount    float64
+	lastUserID    int64
+	lastAPIKeyID  int64
+	lastSessionID string
+	lastWindow    time.Duration
+	lastReqID     string
+	result        *CyberPolicyChargeDeduction
+	err           error
+}
+
+func (r *cyberChargeTestUserRepo) DeductCyberPolicyCharge(ctx context.Context, userID, apiKeyID int64, sessionID string, amount float64, requestID string, dedupeWindow time.Duration) (*CyberPolicyChargeDeduction, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.calls++
+	r.lastAmount = amount
+	r.lastUserID = userID
+	r.lastAPIKeyID = apiKeyID
+	r.lastSessionID = sessionID
+	r.lastWindow = dedupeWindow
+	r.lastReqID = requestID
+	return r.result, r.err
+}
+
+func (r *cyberChargeTestUserRepo) snapshot() (int, float64, int64, string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.calls, r.lastAmount, r.lastUserID, r.lastReqID
+}
+
+func TestChargeCyberPolicy_DeductsConfiguredAmountAndDeduplicatesSession(t *testing.T) {
+	userRepo := &cyberChargeTestUserRepo{result: &CyberPolicyChargeDeduction{
+		Charged:        true,
+		Amount:         0.5,
+		BonusSpent:     0.2,
+		PermanentSpent: 0.3,
+		NewBalance:     9.5,
+	}}
+	svc := NewContentModerationService(
+		&contentModerationTestSettingRepo{values: map[string]string{
+			SettingKeyRiskControlEnabled:      "true",
+			SettingKeyContentModerationConfig: `{"cyber_policy_charge_enabled":true,"cyber_policy_charge_amount":0.5}`,
+		}},
+		nil, nil, nil, userRepo, nil, nil, nil,
+	)
+	input := CyberPolicyChargeInput{
+		RequestID: "req-1",
+		UserID:    42,
+		APIKeyID:  7,
+		Model:     "gpt-5",
+		SessionID: "session-1",
+	}
+
+	result := svc.ChargeCyberPolicy(context.Background(), input)
+	require.NotNil(t, result)
+	require.True(t, result.Charged)
+	require.Equal(t, 0.5, result.Amount)
+	require.Equal(t, 0.2, result.BonusSpent)
+	require.Equal(t, 0.3, result.PermanentSpent)
+	require.Equal(t, 9.5, result.NewBalance)
+	require.Contains(t, result.AuditNote, "已扣除 $0.50")
+	require.Contains(t, result.ClientNote, "已按网络安全策略扣除 $0.50")
+
+	calls, amount, userID, requestID := userRepo.snapshot()
+	require.Equal(t, 1, calls)
+	require.Equal(t, 0.5, amount)
+	require.Equal(t, int64(42), userID)
+	require.Equal(t, "cyber_policy:req-1", requestID)
+
+	second := svc.ChargeCyberPolicy(context.Background(), input)
+	require.NotNil(t, second)
+	require.False(t, second.Charged)
+	require.Contains(t, second.AuditNote, "2 分钟内已扣费")
+	require.Equal(t, 1, userRepo.calls, "同一会话 2 分钟内不得重复扣费")
+}
+
+func TestChargeCyberPolicy_ReleasesSessionWindowWhenNotCharged(t *testing.T) {
+	userRepo := &cyberChargeTestUserRepo{result: &CyberPolicyChargeDeduction{Charged: false}}
+	svc := NewContentModerationService(
+		&contentModerationTestSettingRepo{values: map[string]string{
+			SettingKeyRiskControlEnabled:      "true",
+			SettingKeyContentModerationConfig: `{"cyber_policy_charge_enabled":true,"cyber_policy_charge_amount":0.5}`,
+		}},
+		nil, nil, nil, userRepo, nil, nil, nil,
+	)
+	input := CyberPolicyChargeInput{
+		RequestID: "req-insufficient",
+		UserID:    42,
+		APIKeyID:  7,
+		Model:     "gpt-5",
+		SessionID: "session-insufficient",
+	}
+
+	first := svc.ChargeCyberPolicy(context.Background(), input)
+	require.NotNil(t, first)
+	require.False(t, first.Charged)
+	require.Contains(t, first.AuditNote, "可用余额不足")
+
+	userRepo.mu.Lock()
+	userRepo.result = &CyberPolicyChargeDeduction{Charged: true, Amount: 0.5, NewBalance: 9.5}
+	userRepo.mu.Unlock()
+	input.RequestID = "req-after-topup"
+	second := svc.ChargeCyberPolicy(context.Background(), input)
+	require.NotNil(t, second)
+	require.True(t, second.Charged, "一次未扣到钱不应占用该会话的 2 分钟窗口")
+	require.Equal(t, 2, userRepo.calls)
+
+	userRepo.mu.Lock()
+	gotAPIKey := userRepo.lastAPIKeyID
+	gotSession := userRepo.lastSessionID
+	gotWindow := userRepo.lastWindow
+	userRepo.mu.Unlock()
+	require.Equal(t, int64(7), gotAPIKey)
+	require.Equal(t, "session-insufficient", gotSession)
+	require.Equal(t, cyberPolicyChargeSessionWindow, gotWindow)
+}
+
+func TestChargeCyberPolicy_DatabaseSessionDedupe(t *testing.T) {
+	userRepo := &cyberChargeTestUserRepo{result: &CyberPolicyChargeDeduction{Deduped: true}}
+	svc := NewContentModerationService(
+		&contentModerationTestSettingRepo{values: map[string]string{
+			SettingKeyRiskControlEnabled:      "true",
+			SettingKeyContentModerationConfig: `{"cyber_policy_charge_enabled":true,"cyber_policy_charge_amount":0.5}`,
+		}},
+		nil, nil, nil, userRepo, nil, nil, nil,
+	)
+
+	result := svc.ChargeCyberPolicy(context.Background(), CyberPolicyChargeInput{
+		RequestID: "req-cross-instance",
+		UserID:    42,
+		APIKeyID:  7,
+		Model:     "gpt-5",
+		SessionID: "session-cross-instance",
+	})
+	require.NotNil(t, result)
+	require.False(t, result.Charged)
+	require.Contains(t, result.AuditNote, "2 分钟内已扣费")
+	require.Empty(t, result.ClientNote)
+}
+
+func TestChargeCyberPolicy_SkipsAdminAllowlistAndDisabledSwitch(t *testing.T) {
+	userRepo := &cyberChargeTestUserRepo{result: &CyberPolicyChargeDeduction{Charged: true, Amount: 0.5}}
+	svc := NewContentModerationService(
+		&contentModerationTestSettingRepo{values: map[string]string{
+			SettingKeyRiskControlEnabled:      "true",
+			SettingKeyContentModerationConfig: `{"cyber_policy_charge_enabled":true,"cyber_policy_charge_amount":0.5}`,
+		}},
+		nil, nil, nil, userRepo, nil, nil, nil,
+	)
+
+	adminResult := svc.ChargeCyberPolicy(context.Background(), CyberPolicyChargeInput{
+		RequestID: "req-admin", UserID: 42, APIKeyID: 7, Model: "gpt-5", SessionID: "s-admin", IsAdmin: true,
+	})
+	require.NotNil(t, adminResult)
+	require.False(t, adminResult.Charged)
+	require.Contains(t, adminResult.AuditNote, "管理员或白名单用户不扣费")
+
+	logOnlyResult := svc.ChargeCyberPolicy(context.Background(), CyberPolicyChargeInput{
+		RequestID: "req-log-only", UserID: 42, APIKeyID: 7, Model: "gpt-5", SessionID: "s-log-only", LogOnly: true,
+	})
+	require.NotNil(t, logOnlyResult)
+	require.False(t, logOnlyResult.Charged)
+
+	disabledSvc := NewContentModerationService(
+		&contentModerationTestSettingRepo{values: map[string]string{
+			SettingKeyRiskControlEnabled:      "true",
+			SettingKeyContentModerationConfig: `{"cyber_policy_charge_enabled":false}`,
+		}},
+		nil, nil, nil, userRepo, nil, nil, nil,
+	)
+	require.Nil(t, disabledSvc.ChargeCyberPolicy(context.Background(), CyberPolicyChargeInput{
+		RequestID: "req-disabled", UserID: 42, APIKeyID: 7, Model: "gpt-5", SessionID: "s-disabled",
+	}))
+	require.Zero(t, userRepo.calls, "管理员/白名单/关闭开关都不得调用扣费仓库")
+}
+
+func TestRecordCyberPolicyEvent_ChargedHitSkipsBanCount(t *testing.T) {
+	repo := &banCountArgsTestRepo{}
+	svc := NewContentModerationService(
+		&contentModerationTestSettingRepo{values: map[string]string{
+			SettingKeyRiskControlEnabled: "true",
+		}},
+		repo, nil, nil, nil, nil, nil, nil,
+	)
+
+	svc.RecordCyberPolicyEvent(context.Background(), CyberPolicyRecordInput{
+		UserID:          1,
+		UserEmail:       "u@x.com",
+		Model:           "gpt-5",
+		Endpoint:        "/v1/responses",
+		UpstreamMessage: "flagged",
+		UpstreamStatus:  400,
+		Charge:          &CyberPolicyChargeResult{Charged: true, Amount: 0.5, AuditNote: "已扣除 $0.50"},
+	})
+
+	require.Empty(t, repo.snapshotCountCalls(), "扣到钱的命中不得再计入封号次数")
+	logs := repo.snapshotLogs()
+	require.Len(t, logs, 1)
+	require.Equal(t, 0.5, logs[0].CyberChargeAmount)
+	require.Equal(t, "已扣除 $0.50", logs[0].CyberChargeNote)
+	require.False(t, logs[0].AutoBanned)
+}

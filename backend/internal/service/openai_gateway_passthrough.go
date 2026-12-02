@@ -810,7 +810,7 @@ func validOpenAIPassthroughRetryAfter(raw string, now time.Time) bool {
 	return err == nil && parsed.After(now)
 }
 
-func writeSanitizedOpenAIPassthroughError(c *gin.Context, upstreamStatus int, upstreamHeaders http.Header) {
+func writeSanitizedOpenAIPassthroughError(c *gin.Context, upstreamStatus int, upstreamHeaders http.Header, chargeNote string) {
 	downstreamStatus := upstreamStatus
 	message := "Upstream request failed"
 	switch upstreamStatus {
@@ -825,7 +825,7 @@ func writeSanitizedOpenAIPassthroughError(c *gin.Context, upstreamStatus int, up
 			message = "Upstream service temporarily unavailable"
 		}
 	}
-	writeOpenAIPassthroughErrorEnvelope(c, downstreamStatus, upstreamHeaders, message)
+	writeOpenAIPassthroughErrorEnvelope(c, downstreamStatus, upstreamHeaders, AppendCyberPolicyChargeNote(message, &CyberPolicyChargeResult{ClientNote: chargeNote}))
 }
 
 // writeOpenAIPassthroughErrorEnvelope 以本地 JSON 信封 + 净化后的头策略写出
@@ -1074,6 +1074,7 @@ func (s *OpenAIGatewayService) handleErrorResponsePassthrough(
 	// 错误体在下方统一重建。cyber 是上游网络安全策略拦截，不冷却账号，
 	// 故下方跳过 handleOpenAIAccountUpstreamError（避免自定义 temp-unschedulable 规则误冷却）。
 	cyberHit, cyberCode, cyberMsg := detectOpenAICyberPolicy(body)
+	var cyberChargeResult *CyberPolicyChargeResult
 	if cyberHit {
 		MarkOpsCyberPolicy(c, CyberPolicyMark{
 			Code:           cyberCode,
@@ -1081,10 +1082,13 @@ func (s *OpenAIGatewayService) handleErrorResponsePassthrough(
 			Body:           truncateString(string(body), 4096),
 			UpstreamStatus: resp.StatusCode,
 		})
+		reqModel, _, _ := extractOpenAIRequestMetaFromBody(requestBody)
+		cyberChargeResult = s.ChargeCyberPolicyForHTTP(ctx, c, reqModel)
 	}
 
 	upstreamMsg := strings.TrimSpace(extractUpstreamErrorMessage(body))
 	upstreamMsg = sanitizeUpstreamErrorMessage(upstreamMsg)
+	chargeNote := CyberPolicyChargeClientNote(cyberChargeResult)
 	upstreamDetail := ""
 	if s.cfg != nil && s.cfg.Gateway.LogUpstreamErrorBody {
 		maxBytes := s.cfg.Gateway.LogUpstreamErrorBodyMaxBytes
@@ -1132,6 +1136,7 @@ func (s *OpenAIGatewayService) handleErrorResponsePassthrough(
 		"upstream_error",
 		"Upstream request failed",
 	); matched {
+		errMsg = AppendCyberPolicyChargeNote(errMsg, cyberChargeResult)
 		if rule != nil && rule.PassthroughBody {
 			writeOpenAIPassthroughStructuredErrorEnvelope(
 				c, status, resp.Header, body, account, errType, errMsg, "Upstream request failed",
@@ -1177,7 +1182,7 @@ func (s *OpenAIGatewayService) handleErrorResponsePassthrough(
 			"Upstream request failed",
 		)
 	} else {
-		writeSanitizedOpenAIPassthroughError(c, resp.StatusCode, resp.Header)
+		writeSanitizedOpenAIPassthroughError(c, resp.StatusCode, resp.Header, chargeNote)
 	}
 
 	return fmt.Errorf("upstream error: %d (client response sanitized)", resp.StatusCode)
@@ -2356,6 +2361,13 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 						UpstreamInTok:  usage.InputTokens,
 						UpstreamOutTok: usage.OutputTokens,
 					})
+					if chargeResult := s.ChargeCyberPolicyForHTTP(ctx, c, originalModel); chargeResult != nil {
+						if noted := appendCyberPolicyChargeNoteToPayload(dataBytes, chargeResult); len(noted) > 0 {
+							dataBytes = noted
+							trimmedData = strings.TrimSpace(string(noted))
+							line = "data: " + string(noted)
+						}
+					}
 				}
 				outputStarted := openAIStreamClientOutputStarted(c, clientOutputStarted)
 				if !outputStarted && !cyberHit {

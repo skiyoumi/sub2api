@@ -290,6 +290,7 @@
                   <th class="px-5 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.table.apiKey') }}</th>
                   <th class="px-5 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.table.endpoint') }}</th>
                   <th class="px-5 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.table.result') }}</th>
+                  <th class="px-5 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.table.charge') }}</th>
                   <th class="px-5 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.table.highest') }}</th>
                   <th class="px-5 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.table.actionMeta') }}</th>
                   <th class="px-5 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.table.latency') }}</th>
@@ -298,10 +299,10 @@
               </thead>
               <tbody class="divide-y divide-gray-100 bg-white dark:divide-dark-800 dark:bg-dark-800">
                 <tr v-if="logsLoading">
-                  <td colspan="10" class="px-5 py-12 text-center text-sm text-gray-500 dark:text-gray-400">{{ t('common.loading') }}</td>
+                  <td colspan="11" class="px-5 py-12 text-center text-sm text-gray-500 dark:text-gray-400">{{ t('common.loading') }}</td>
                 </tr>
                 <tr v-else-if="logs.length === 0">
-                  <td colspan="10" class="px-5 py-12 text-center text-sm text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.emptyLogs') }}</td>
+                  <td colspan="11" class="px-5 py-12 text-center text-sm text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.emptyLogs') }}</td>
                 </tr>
                 <template v-else>
                   <tr v-for="row in logs" :key="row.id" class="hover:bg-gray-50 dark:hover:bg-dark-700/60">
@@ -320,6 +321,12 @@
                       <span class="inline-flex rounded-md px-2 py-1 text-xs font-medium" :class="resultBadgeClass(row)">
                         {{ resultLabel(row) }}
                       </span>
+                    </td>
+                    <td class="whitespace-nowrap px-5 py-4 text-sm">
+                      <div v-if="row.cyber_charge_amount > 0" class="font-medium text-amber-700 dark:text-amber-300">
+                        {{ chargeAmountText(row.cyber_charge_amount) }}
+                      </div>
+                      <div v-else class="text-gray-400 dark:text-gray-500">-</div>
                     </td>
                     <td class="whitespace-nowrap px-5 py-4 text-sm text-gray-700 dark:text-gray-300">
                       <div>{{ row.highest_category || '-' }}</div>
@@ -914,6 +921,27 @@
                 </div>
                 <Toggle v-model="configForm.cyber_policy_exclude_from_ban_count" />
               </div>
+              <div class="rounded-lg border border-gray-100 p-4 dark:border-dark-700 lg:col-span-2">
+                <div class="flex items-center justify-between gap-4">
+                  <div>
+                    <p class="text-sm font-medium text-gray-900 dark:text-white">{{ t('admin.riskControl.cyberPolicyChargeTitle') }}</p>
+                    <p class="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.cyberPolicyChargeHint') }}</p>
+                  </div>
+                  <Toggle v-model="configForm.cyber_policy_charge_enabled" />
+                </div>
+                <div v-if="configForm.cyber_policy_charge_enabled" class="mt-4 max-w-xs">
+                  <label class="input-label">{{ t('admin.riskControl.cyberPolicyChargeAmount') }}</label>
+                  <input
+                    v-model.number="configForm.cyber_policy_charge_amount"
+                    type="number"
+                    min="0.01"
+                    max="1000"
+                    step="0.01"
+                    class="input"
+                  />
+                  <p class="mt-2 text-xs leading-5 text-gray-500 dark:text-gray-400">{{ t('admin.riskControl.cyberPolicyChargeAmountHint') }}</p>
+                </div>
+              </div>
               <div>
                 <label class="input-label">{{ t('admin.riskControl.banThreshold') }}</label>
                 <input v-model.number="configForm.ban_threshold" type="number" min="1" max="1000" class="input" />
@@ -1118,6 +1146,13 @@
               <p class="text-xs font-medium text-red-500 dark:text-red-300">{{ t('admin.riskControl.matchedKeyword') }}</p>
               <p class="mt-1 truncate text-sm font-semibold text-red-700 dark:text-red-200" :title="inputDetailRow.matched_keyword">{{ inputDetailRow.matched_keyword }}</p>
             </div>
+            <div
+              v-if="inputDetailRow.cyber_charge_amount > 0 || inputDetailRow.cyber_charge_note"
+              class="rounded-lg border border-amber-100 bg-amber-50 p-4 dark:border-amber-900/60 dark:bg-amber-900/20 sm:col-span-2 lg:col-span-4"
+            >
+              <p class="text-xs font-medium text-amber-700 dark:text-amber-300">{{ t('admin.riskControl.table.charge') }}: {{ chargeAmountText(inputDetailRow.cyber_charge_amount) }}</p>
+              <p class="mt-1 text-sm font-medium text-amber-800 dark:text-amber-200">{{ inputDetailRow.cyber_charge_note || '-' }}</p>
+            </div>
           </div>
 
           <div class="rounded-xl border border-gray-100 bg-white p-4 shadow-sm dark:border-dark-700 dark:bg-dark-800">
@@ -1284,6 +1319,8 @@ const configForm = reactive({
   email_on_hit: true,
   auto_ban_enabled: true,
   cyber_policy_exclude_from_ban_count: false,
+  cyber_policy_charge_enabled: false,
+  cyber_policy_charge_amount: 0.5,
   ban_threshold: 10,
   violation_window_hours: 720,
   hit_retention_days: 180,
@@ -1811,6 +1848,8 @@ function applyConfig(config: ContentModerationConfig) {
   configForm.email_on_hit = config.email_on_hit ?? true
   configForm.auto_ban_enabled = config.auto_ban_enabled ?? true
   configForm.cyber_policy_exclude_from_ban_count = config.cyber_policy_exclude_from_ban_count ?? false
+  configForm.cyber_policy_charge_enabled = config.cyber_policy_charge_enabled ?? false
+  configForm.cyber_policy_charge_amount = config.cyber_policy_charge_amount > 0 ? config.cyber_policy_charge_amount : 0.5
   configForm.ban_threshold = config.ban_threshold || 10
   configForm.violation_window_hours = config.violation_window_hours || 720
   configForm.hit_retention_days = config.hit_retention_days || 180
@@ -1883,6 +1922,11 @@ async function saveConfig() {
       appStore.showError(t('admin.riskControl.modelFilterModelsRequired'))
       return
     }
+    const cyberChargeAmount = Number(configForm.cyber_policy_charge_amount)
+    if (!Number.isFinite(cyberChargeAmount) || cyberChargeAmount < 0.01 || cyberChargeAmount > 1000) {
+      appStore.showError(t('admin.riskControl.cyberPolicyChargeAmountInvalid'))
+      return
+    }
     const payload: UpdateContentModerationConfig = {
       engine: configForm.engine,
       enabled: configForm.enabled,
@@ -1905,6 +1949,8 @@ async function saveConfig() {
       email_on_hit: configForm.email_on_hit,
       auto_ban_enabled: configForm.auto_ban_enabled,
       cyber_policy_exclude_from_ban_count: configForm.cyber_policy_exclude_from_ban_count,
+      cyber_policy_charge_enabled: configForm.cyber_policy_charge_enabled,
+      cyber_policy_charge_amount: Number(cyberChargeAmount.toFixed(2)),
       ban_threshold: Number(configForm.ban_threshold) || 10,
       violation_window_hours: Number(configForm.violation_window_hours) || 720,
       hit_retention_days: Number(configForm.hit_retention_days) || 180,
@@ -2277,6 +2323,11 @@ function percentWidth(value: number): string {
 function latencyText(value: number | null): string {
   if (value === null || value === undefined) return '-'
   return `${value} ms`
+}
+
+function chargeAmountText(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '-'
+  return `$${value.toFixed(2)}`
 }
 
 function apiKeyRowKey(row: ContentModerationAPIKeyStatus, index: number): string {

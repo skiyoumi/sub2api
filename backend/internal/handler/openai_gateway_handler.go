@@ -372,7 +372,7 @@ func NewOpenAIGatewayHandler(
 			maxAccountSwitches = cfg.Gateway.MaxAccountSwitches
 		}
 	}
-	return &OpenAIGatewayHandler{
+	handler := &OpenAIGatewayHandler{
 		gatewayService:           gatewayService,
 		billingCacheService:      billingCacheService,
 		apiKeyService:            apiKeyService,
@@ -385,6 +385,31 @@ func NewOpenAIGatewayHandler(
 		maxAccountSwitches:       maxAccountSwitches,
 		cfg:                      cfg,
 	}
+	// cyber_policy 扣费只在 HTTP 响应写回前执行；WebSocket 路径不调用该回调，
+	// 保持“WebSocket 入口暂不扣费”。回调结果缓存在请求上下文，handler 异步写日志时复用。
+	if gatewayService != nil && contentModerationService != nil {
+		gatewayService.SetCyberPolicyCharger(func(ctx context.Context, c *gin.Context, model string) *service.CyberPolicyChargeResult {
+			apiKey, ok := middleware2.GetAPIKeyFromContext(c)
+			if !ok || apiKey == nil || apiKey.UserID <= 0 {
+				return nil
+			}
+			requestID, _ := c.Request.Context().Value(ctxkey.RequestID).(string)
+			if strings.TrimSpace(requestID) == "" {
+				requestID = c.Writer.Header().Get("X-Request-ID")
+			}
+			return contentModerationService.ChargeCyberPolicy(ctx, service.CyberPolicyChargeInput{
+				RequestID: requestID,
+				UserID:    apiKey.UserID,
+				APIKeyID:  apiKey.ID,
+				GroupID:   apiKey.GroupID,
+				Model:     model,
+				SessionID: service.ExtractClientSessionID(c),
+				IsAdmin:   apiKey.User != nil && apiKey.User.IsAdmin(),
+				LogOnly:   gatewayService.CyberPolicyLogOnly(ctx, apiKey),
+			})
+		})
+	}
+	return handler
 }
 
 // Responses handles OpenAI Responses API endpoint
@@ -4575,6 +4600,7 @@ func (h *OpenAIGatewayHandler) recordCyberPolicyIfMarked(c *gin.Context, apiKey 
 		CreatedAt:       time.Now(),
 	}
 	cyberLogOnly := h.cyberPolicyLogOnly(c, apiKey)
+	cyberChargeResult := service.GetCyberPolicyChargeResult(c)
 	if gwSvc != nil && apiKey != nil && !cyberLogOnly {
 		block := buildCyberSessionBlock(apiKey.ID, c, cyberBlockBody)
 		if len(block.Keys) > 0 {
@@ -4603,6 +4629,7 @@ func (h *OpenAIGatewayHandler) recordCyberPolicyIfMarked(c *gin.Context, apiKey 
 				UpstreamStatus:  mark.UpstreamStatus,
 				UpstreamInTok:   mark.UpstreamInTok,
 				UpstreamOutTok:  mark.UpstreamOutTok,
+				Charge:          cyberChargeResult,
 			})
 		}
 		if forwardErrored && gwSvc != nil {

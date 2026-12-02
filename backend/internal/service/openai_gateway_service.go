@@ -482,6 +482,9 @@ type OpenAIGatewayService struct {
 	userPlatformQuotaRepo UserPlatformQuotaRepository
 	liveAttestation       liveattestation.Provider
 	liveAttestationCipher SecretEncryptor
+	// cyberPolicyCharger 由 handler 注入：只在 HTTP 响应写回前调用一次，
+	// 用于 cyber_policy 命中后的固定扣费并向客户端附上扣费说明。
+	cyberPolicyCharger func(context.Context, *gin.Context, string) *CyberPolicyChargeResult
 
 	openaiWSPoolOnce               sync.Once
 	openaiWSStateStoreOnce         sync.Once

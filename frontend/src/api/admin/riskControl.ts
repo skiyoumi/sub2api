@@ -51,6 +51,8 @@ export interface ContentModerationConfig {
   keyword_blocking_mode: KeywordBlockingMode
   model_filter: ContentModerationModelFilter
   cyber_policy_exclude_from_ban_count: boolean
+  cyber_policy_charge_enabled: boolean
+  cyber_policy_charge_amount: number
 }
 
 export type ContentModerationAPIKeyStatusValue = 'unknown' | 'ok' | 'error' | 'frozen'
@@ -136,6 +138,8 @@ export interface UpdateContentModerationConfig {
   keyword_blocking_mode?: KeywordBlockingMode
   model_filter?: ContentModerationModelFilter
   cyber_policy_exclude_from_ban_count?: boolean
+  cyber_policy_charge_enabled?: boolean
+  cyber_policy_charge_amount?: number
 }
 
 export interface ContentModerationRuntimeStatus {
@@ -214,6 +218,8 @@ export interface ContentModerationLog {
   email_sent: boolean
   user_status: string
   queue_delay_ms: number | null
+  cyber_charge_amount: number
+  cyber_charge_note: string
   created_at: string
 }
 

@@ -1,11 +1,14 @@
 package service
 
 import (
+	"context"
+	"encoding/json"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+	"github.com/tidwall/gjson"
 )
 
 func TestMarkAndGetOpsCyberPolicy(t *testing.T) {
@@ -85,4 +88,47 @@ func TestDetectOpenAICyberPolicy(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAppendCyberPolicyChargeNoteToPayload(t *testing.T) {
+	chargeResult := &CyberPolicyChargeResult{ClientNote: "本次请求已按网络安全策略扣除 $0.50。"}
+
+	t.Run("top-level error", func(t *testing.T) {
+		payload := []byte(`{"error":{"code":"cyber_policy","message":"flagged"}}`)
+		updated := appendCyberPolicyChargeNoteToPayload(payload, chargeResult)
+
+		require.True(t, json.Valid(updated))
+		require.Equal(t, "flagged\n本次请求已按网络安全策略扣除 $0.50。", gjson.GetBytes(updated, "error.message").String())
+		require.Equal(t, "cyber_policy", gjson.GetBytes(updated, "error.code").String(), "other fields must stay intact")
+	})
+
+	t.Run("response-wrapped error", func(t *testing.T) {
+		payload := []byte(`{"type":"response.failed","response":{"error":{"code":"cyber_policy","message":"blocked"}}}`)
+		updated := appendCyberPolicyChargeNoteToPayload(payload, chargeResult)
+
+		require.True(t, json.Valid(updated))
+		require.Equal(t, "blocked\n本次请求已按网络安全策略扣除 $0.50。", gjson.GetBytes(updated, "response.error.message").String())
+	})
+
+	t.Run("nil result keeps payload untouched", func(t *testing.T) {
+		payload := []byte(`{"error":{"code":"cyber_policy","message":"flagged"}}`)
+		require.Equal(t, string(payload), string(appendCyberPolicyChargeNoteToPayload(payload, nil)))
+	})
+}
+
+func TestChargeCyberPolicyForHTTPCachesResultPerRequest(t *testing.T) {
+	svc := &OpenAIGatewayService{}
+	calls := 0
+	svc.SetCyberPolicyCharger(func(context.Context, *gin.Context, string) *CyberPolicyChargeResult {
+		calls++
+		return &CyberPolicyChargeResult{Charged: true, Amount: 0.5}
+	})
+
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	first := svc.ChargeCyberPolicyForHTTP(context.Background(), c, "gpt-5")
+	second := svc.ChargeCyberPolicyForHTTP(context.Background(), c, "gpt-5")
+
+	require.Equal(t, 1, calls, "same request must charge at most once")
+	require.Same(t, first, second)
+	require.Same(t, first, GetCyberPolicyChargeResult(c))
 }

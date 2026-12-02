@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"log/slog"
 
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
@@ -18,9 +19,14 @@ import (
 //   - 登录：非专属分组 + user_allowed_groups 授权或持有有效订阅的专属分组；
 //     若该用户开启了公开分组限制，则公开分组同样需要落在授权集合内。
 type ModelPlazaHandler struct {
-	plazaService   *service.ModelPlazaService
-	apiKeyService  *service.APIKeyService
-	settingService *service.SettingService
+	plazaService      *service.ModelPlazaService
+	apiKeyService     *service.APIKeyService
+	settingService    *service.SettingService
+	contentModeration cyberPolicyChargeDisclosure
+}
+
+type cyberPolicyChargeDisclosure interface {
+	CyberPolicyChargeDisclosure(ctx context.Context) (float64, bool)
 }
 
 // NewModelPlazaHandler 创建模型广场 handler。
@@ -28,12 +34,17 @@ func NewModelPlazaHandler(
 	plazaService *service.ModelPlazaService,
 	apiKeyService *service.APIKeyService,
 	settingService *service.SettingService,
+	contentModeration ...cyberPolicyChargeDisclosure,
 ) *ModelPlazaHandler {
-	return &ModelPlazaHandler{
+	h := &ModelPlazaHandler{
 		plazaService:   plazaService,
 		apiKeyService:  apiKeyService,
 		settingService: settingService,
 	}
+	if len(contentModeration) > 0 {
+		h.contentModeration = contentModeration[0]
+	}
+	return h
 }
 
 // modelPlazaOfficialPricing 官方参考价（USD per token，与计费目录同源）。
@@ -102,8 +113,14 @@ type modelPlazaGroup struct {
 
 // modelPlazaResponse 广场页响应。
 type modelPlazaResponse struct {
-	Description string            `json:"description"`
-	Groups      []modelPlazaGroup `json:"groups"`
+	Description       string                       `json:"description"`
+	Groups            []modelPlazaGroup            `json:"groups"`
+	CyberPolicyCharge *modelPlazaCyberPolicyCharge `json:"cyber_policy_charge,omitempty"`
+}
+
+type modelPlazaCyberPolicyCharge struct {
+	Enabled bool    `json:"enabled"`
+	Amount  float64 `json:"amount"`
 }
 
 // Get 返回模型广场数据。
@@ -157,9 +174,23 @@ func (h *ModelPlazaHandler) Get(c *gin.Context) {
 	c.Writer.Header().Add("Vary", "Accept-Language")
 	out := toLocalizedModelPlazaGroups(visible, userRates, c.GetHeader("Accept-Language"))
 	response.Success(c, modelPlazaResponse{
-		Description: rt.Description,
-		Groups:      out,
+		Description:       rt.Description,
+		Groups:            out,
+		CyberPolicyCharge: h.cyberPolicyChargeDisclosure(c.Request.Context()),
 	})
+}
+
+// cyberPolicyChargeDisclosure exposes the configured per-hit fee to the public
+// pricing pages so the amount shown to administrators is actually visible to users.
+func (h *ModelPlazaHandler) cyberPolicyChargeDisclosure(ctx context.Context) *modelPlazaCyberPolicyCharge {
+	if h == nil || h.contentModeration == nil {
+		return nil
+	}
+	amount, ok := h.contentModeration.CyberPolicyChargeDisclosure(ctx)
+	if !ok {
+		return nil
+	}
+	return &modelPlazaCyberPolicyCharge{Enabled: true, Amount: amount}
 }
 
 // filterPlazaVisibleGroups 按登录态裁剪分组可见性。

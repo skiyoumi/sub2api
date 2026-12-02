@@ -664,6 +664,7 @@ func (s *OpenAIGatewayService) handleAnthropicBufferedStreamingResponse(
 			if clientMsg == "" {
 				clientMsg = "Request blocked by upstream cyber-security policy"
 			}
+			clientMsg = AppendCyberPolicyChargeNote(clientMsg, s.ChargeCyberPolicyForHTTP(c.Request.Context(), c, originalModel))
 			writeAnthropicError(c, http.StatusBadRequest, "invalid_request_error", clientMsg)
 			return nil, fmt.Errorf("openai cyber_policy: %s", msg)
 		}
@@ -1188,6 +1189,7 @@ func (s *OpenAIGatewayService) handleAnthropicStreamingResponse(
 						if clientMsg == "" {
 							clientMsg = "Request blocked by upstream cyber-security policy"
 						}
+						clientMsg = AppendCyberPolicyChargeNote(clientMsg, s.ChargeCyberPolicyForHTTP(c.Request.Context(), c, originalModel))
 						if emit(buildAnthropicStreamErrorSSE("invalid_request_error", clientMsg), true) == nil {
 							c.Writer.Flush()
 						}

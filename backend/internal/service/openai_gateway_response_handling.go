@@ -591,6 +591,13 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 						UpstreamInTok:  usage.InputTokens,
 						UpstreamOutTok: usage.OutputTokens,
 					})
+					if chargeResult := s.ChargeCyberPolicyForHTTP(ctx, c, originalModel); chargeResult != nil {
+						if noted := appendCyberPolicyChargeNoteToPayload(dataBytes, chargeResult); len(noted) > 0 {
+							dataBytes = noted
+							data = string(noted)
+							line = "data: " + data
+						}
+					}
 				}
 				outputStarted := openAIStreamClientOutputStarted(c, clientOutputStarted)
 				if !outputStarted && !cyberHit {

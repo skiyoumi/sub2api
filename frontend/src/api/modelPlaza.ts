@@ -86,6 +86,11 @@ export interface ModelPlazaResponse {
   /** 管理员配置的全局价格说明（Markdown）。 */
   description: string
   groups: ModelPlazaGroup[]
+  /** 触发 cyber_policy 时的每次扣费公示；未开启时后端不返回。 */
+  cyber_policy_charge?: {
+    enabled: boolean
+    amount: number
+  }
 }
 
 /** 获取模型广场数据。开关未启用时后端返回 404。 */

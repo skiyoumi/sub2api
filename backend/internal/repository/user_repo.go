@@ -1024,6 +1024,233 @@ func (r *userRepository) deductBalanceWithBonus(ctx context.Context, id int64, a
 	return tx.Commit()
 }
 
+// DeductCyberPolicyCharge deducts min(amount, effective balance) from the
+// user's wallet, spending active bonus grants first and never overdrawing.
+// It is used only by the fixed cyber_policy penalty. A ledger row keyed by the
+// stable request id makes a repeated charge idempotent, and a transaction-scoped
+// advisory lock plus the charged rows make the same client session charge at
+// most once per dedupeWindow across server instances.
+func (r *userRepository) DeductCyberPolicyCharge(ctx context.Context, id, apiKeyID int64, sessionID string, amount float64, requestID string, dedupeWindow time.Duration) (*service.CyberPolicyChargeDeduction, error) {
+	if amount <= 0 {
+		return &service.CyberPolicyChargeDeduction{}, nil
+	}
+	sessionID = strings.TrimSpace(sessionID)
+	tx, err := r.client.Tx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	client := tx.Client()
+	if sessionID != "" {
+		lockKey := fmt.Sprintf("cyber_policy_charge:%d:%d:%s", id, apiKeyID, sessionID)
+		if _, err := client.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, lockKey); err != nil {
+			return nil, err
+		}
+		if dedupeWindow > 0 {
+			rows, err := client.QueryContext(ctx, `
+				SELECT 1 FROM cyber_policy_charge_records
+				WHERE user_id = $1 AND api_key_id = $2 AND session_id = $3
+				  AND charged_amount > 0
+				  AND created_at > NOW() - make_interval(secs => $4::double precision)
+				LIMIT 1`, id, apiKeyID, sessionID, dedupeWindow.Seconds())
+			if err != nil {
+				return nil, err
+			}
+			exists := rows.Next()
+			if err := rows.Err(); err != nil {
+				_ = rows.Close()
+				return nil, err
+			}
+			if err := rows.Close(); err != nil {
+				return nil, err
+			}
+			if exists {
+				return &service.CyberPolicyChargeDeduction{Deduped: true}, nil
+			}
+		}
+	}
+	wanted := decimal.NewFromFloat(amount)
+	insertRes, err := client.ExecContext(ctx, `
+		INSERT INTO cyber_policy_charge_records (user_id, api_key_id, session_id, request_id, requested_amount)
+		VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (request_id) DO NOTHING`, id, apiKeyID, sessionID, requestID, wanted.String())
+	if err != nil {
+		return nil, err
+	}
+	inserted, err := insertRes.RowsAffected()
+	if err != nil {
+		return nil, err
+	}
+	if inserted == 0 {
+		var rawCharged, rawBonus, rawPermanent, rawBalance string
+		rows, err := client.QueryContext(ctx, `
+			SELECT charged_amount::text, bonus_spent::text, permanent_spent::text, balance_after::text
+			FROM cyber_policy_charge_records WHERE request_id = $1`, requestID)
+		if err != nil {
+			return nil, err
+		}
+		if !rows.Next() {
+			_ = rows.Close()
+			return nil, sql.ErrNoRows
+		}
+		if err := rows.Scan(&rawCharged, &rawBonus, &rawPermanent, &rawBalance); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		if err := rows.Close(); err != nil {
+			return nil, err
+		}
+		charged, err := decimal.NewFromString(rawCharged)
+		if err != nil {
+			return nil, err
+		}
+		bonus, err := decimal.NewFromString(rawBonus)
+		if err != nil {
+			return nil, err
+		}
+		permanent, err := decimal.NewFromString(rawPermanent)
+		if err != nil {
+			return nil, err
+		}
+		balanceAfter, err := decimal.NewFromString(rawBalance)
+		if err != nil {
+			return nil, err
+		}
+		return &service.CyberPolicyChargeDeduction{
+			Charged:        charged.IsPositive(),
+			Amount:         charged.InexactFloat64(),
+			BonusSpent:     bonus.InexactFloat64(),
+			PermanentSpent: permanent.InexactFloat64(),
+			NewBalance:     balanceAfter.InexactFloat64(),
+		}, nil
+	}
+	var rawBalance string
+	userRows, err := client.QueryContext(ctx, `SELECT balance::text FROM users WHERE id = $1 AND deleted_at IS NULL FOR UPDATE`, id)
+	if err != nil {
+		return nil, err
+	}
+	if !userRows.Next() {
+		_ = userRows.Close()
+		return nil, service.ErrUserNotFound
+	}
+	if err := userRows.Scan(&rawBalance); err != nil {
+		_ = userRows.Close()
+		return nil, err
+	}
+	if err := userRows.Close(); err != nil {
+		return nil, err
+	}
+	balance, err := decimal.NewFromString(rawBalance)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := client.QueryContext(ctx, `
+		SELECT id, remaining_amount::text, source_type, source_id, expires_at <= NOW()
+		FROM wallet_bonus_grants
+		WHERE user_id = $1 AND status = 'ACTIVE' AND remaining_amount > 0
+		ORDER BY expires_at, id
+		FOR UPDATE`, id)
+	if err != nil {
+		return nil, err
+	}
+	type grant struct {
+		id                   int64
+		remaining            decimal.Decimal
+		sourceType, sourceID string
+		expired              bool
+	}
+	var grants []grant
+	expired := decimal.Zero
+	for rows.Next() {
+		var g grant
+		var raw string
+		if err := rows.Scan(&g.id, &raw, &g.sourceType, &g.sourceID, &g.expired); err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		g.remaining, err = decimal.NewFromString(raw)
+		if err != nil {
+			_ = rows.Close()
+			return nil, err
+		}
+		grants = append(grants, g)
+		if g.expired {
+			expired = expired.Add(g.remaining)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return nil, err
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	effective := balance.Sub(expired)
+	if effective.IsNegative() {
+		effective = decimal.Zero
+	}
+	payable := decimal.Min(wanted, effective)
+	newBalance := effective.Sub(payable)
+	for _, g := range grants {
+		if !g.expired {
+			continue
+		}
+		if _, err := client.ExecContext(ctx, `UPDATE wallet_bonus_grants SET remaining_amount = 0, status = 'EXPIRED', expired_at = NOW(), updated_at = NOW() WHERE id = $1 AND status = 'ACTIVE'`, g.id); err != nil {
+			return nil, err
+		}
+		if _, err := client.ExecContext(ctx, `INSERT INTO wallet_bonus_transactions (user_id, grant_id, type, amount, request_id, source_type, source_id, balance_after) VALUES ($1, $2, 'EXPIRE', $3, $4, $5, $6, $7) ON CONFLICT (request_id, grant_id, type) DO NOTHING`, id, g.id, g.remaining.String(), requestID+"-expire", g.sourceType, g.sourceID, newBalance.String()); err != nil {
+			return nil, err
+		}
+	}
+	remaining := payable
+	bonusSpent := decimal.Zero
+	for _, g := range grants {
+		if g.expired || !remaining.IsPositive() {
+			continue
+		}
+		spent := decimal.Min(g.remaining, remaining)
+		if _, err := client.ExecContext(ctx, `UPDATE wallet_bonus_grants SET remaining_amount = remaining_amount - $1, status = CASE WHEN remaining_amount - $1 <= 0 THEN 'CONSUMED' ELSE status END, updated_at = NOW() WHERE id = $2 AND status = 'ACTIVE' AND remaining_amount >= $1`, spent.String(), g.id); err != nil {
+			return nil, err
+		}
+		if _, err := client.ExecContext(ctx, `INSERT INTO wallet_bonus_transactions (user_id, grant_id, type, amount, request_id, source_type, source_id, balance_after) VALUES ($1, $2, 'SPEND', $3, $4, $5, $6, $7) ON CONFLICT (request_id, grant_id, type) DO NOTHING`, id, g.id, spent.String(), requestID, g.sourceType, g.sourceID, newBalance.String()); err != nil {
+			return nil, err
+		}
+		bonusSpent = bonusSpent.Add(spent)
+		remaining = remaining.Sub(spent)
+	}
+	updatedRows, err := client.QueryContext(ctx, `UPDATE users SET balance = $1, updated_at = NOW() WHERE id = $2 AND deleted_at IS NULL RETURNING id`, newBalance.String(), id)
+	if err != nil {
+		return nil, err
+	}
+	if !updatedRows.Next() {
+		_ = updatedRows.Close()
+		return nil, service.ErrUserNotFound
+	}
+	if err := updatedRows.Scan(&id); err != nil {
+		_ = updatedRows.Close()
+		return nil, err
+	}
+	if err := updatedRows.Close(); err != nil {
+		return nil, err
+	}
+	if _, err := client.ExecContext(ctx, `
+		UPDATE cyber_policy_charge_records
+		SET charged_amount = $1, bonus_spent = $2, permanent_spent = $3, balance_after = $4
+		WHERE request_id = $5`, payable.String(), bonusSpent.String(), payable.Sub(bonusSpent).String(), newBalance.String(), requestID); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return &service.CyberPolicyChargeDeduction{
+		Charged:        payable.IsPositive(),
+		Amount:         payable.InexactFloat64(),
+		BonusSpent:     bonusSpent.InexactFloat64(),
+		PermanentSpent: payable.Sub(bonusSpent).InexactFloat64(),
+		NewBalance:     newBalance.InexactFloat64(),
+	}, nil
+}
+
 // DeductAvailableBalance atomically deducts min(amount, max(balance, 0)).
 // Unlike DeductBalance, this refund-specific operation never increases an
 // existing deficit or permits a concurrent deduction to cause an overdraft.

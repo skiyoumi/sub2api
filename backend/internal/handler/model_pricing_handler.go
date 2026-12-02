@@ -46,7 +46,11 @@ func (h *ModelPlazaHandler) GetPricing(c *gin.Context) {
 	for i := range selected {
 		out = append(out, toModelPlazaGroupDTO(&selected[i], userRates))
 	}
-	response.Success(c, modelPlazaResponse{Description: config.Description, Groups: out})
+	response.Success(c, modelPlazaResponse{
+		Description:       config.Description,
+		Groups:            out,
+		CyberPolicyCharge: h.cyberPolicyChargeDisclosure(c.Request.Context()),
+	})
 }
 
 func (h *ModelPlazaHandler) GetPricingConfig(c *gin.Context) {

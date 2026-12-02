@@ -1,17 +1,24 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
+	"github.com/tidwall/sjson"
 )
 
 // opsCyberPolicyKey 在 gin context 中携带 cyber_policy 命中标记。
 // 由 gateway 服务层在检测到上游 error.code=="cyber_policy" 时设置，
 // handler 在 Forward 返回后读取以触发风控记录、邮件与 tokens=0 用量行。
 const opsCyberPolicyKey = "ops_cyber_policy"
+
+// opsCyberPolicyChargeResultKey 保存本次请求的 cyber_policy 扣费结果，
+// 既用于响应写回前追加客户端说明，也供 handler 异步写风控日志时复用，
+// 避免同一命中被扣费两次或日志与响应金额不一致。
+const opsCyberPolicyChargeResultKey = "ops_cyber_policy_charge_result"
 
 // errOpenAICyberPolicyForwarded 表示 cyber_policy 已按当前端点格式透传给客户端
 // （error 已写出/下发）。compat 路径 ForwardAsChatCompletions / ForwardAsAnthropic 出口
@@ -68,6 +75,87 @@ func ClearOpsCyberPolicy(c *gin.Context) {
 		return
 	}
 	c.Set(opsCyberPolicyKey, (*CyberPolicyMark)(nil))
+}
+
+// SetCyberPolicyCharger 注入 cyber_policy 固定扣费回调。
+// HTTP 入口会在写回 cyber 错误前调用一次；WebSocket 入口不安装扣费回调，保持不扣费。
+func (s *OpenAIGatewayService) SetCyberPolicyCharger(charger func(context.Context, *gin.Context, string) *CyberPolicyChargeResult) {
+	if s == nil {
+		return
+	}
+	s.cyberPolicyCharger = charger
+}
+
+// ChargeCyberPolicyForHTTP 在本次请求内只执行一次扣费，并把结果缓存在 gin context。
+// 返回 nil 表示未启用扣费、不在审计范围、管理员/白名单或余额不足等未扣费情形。
+func (s *OpenAIGatewayService) ChargeCyberPolicyForHTTP(ctx context.Context, c *gin.Context, model string) *CyberPolicyChargeResult {
+	if c == nil {
+		return nil
+	}
+	if value, ok := c.Get(opsCyberPolicyChargeResultKey); ok {
+		result, _ := value.(*CyberPolicyChargeResult)
+		return result
+	}
+	var result *CyberPolicyChargeResult
+	if s != nil && s.cyberPolicyCharger != nil {
+		result = s.cyberPolicyCharger(ctx, c, model)
+	}
+	c.Set(opsCyberPolicyChargeResultKey, result)
+	return result
+}
+
+// GetCyberPolicyChargeResult 返回当前请求已记录的扣费结果（可能为 nil）。
+func GetCyberPolicyChargeResult(c *gin.Context) *CyberPolicyChargeResult {
+	if c == nil {
+		return nil
+	}
+	value, ok := c.Get(opsCyberPolicyChargeResultKey)
+	if !ok {
+		return nil
+	}
+	result, _ := value.(*CyberPolicyChargeResult)
+	return result
+}
+
+// AppendCyberPolicyChargeNote 把扣费说明追加到客户端错误文案末尾。
+func AppendCyberPolicyChargeNote(message string, result *CyberPolicyChargeResult) string {
+	note := CyberPolicyChargeClientNote(result)
+	if note == "" {
+		return message
+	}
+	message = strings.TrimSpace(message)
+	if message == "" {
+		return note
+	}
+	return message + "\n" + note
+}
+
+// appendCyberPolicyChargeNoteToPayload 在 JSON 错误体或 SSE 事件 data 的 message
+// 字段后追加扣费说明；非 JSON 原文则直接换行追加。
+func appendCyberPolicyChargeNoteToPayload(payload []byte, result *CyberPolicyChargeResult) []byte {
+	note := CyberPolicyChargeClientNote(result)
+	if note == "" {
+		return payload
+	}
+	if !gjson.ValidBytes(payload) {
+		return []byte(string(payload) + "\n" + note)
+	}
+	path := ""
+	for _, candidate := range []string{"error.message", "response.error.message", "message"} {
+		if gjson.GetBytes(payload, candidate).Exists() {
+			path = candidate
+			break
+		}
+	}
+	if path == "" {
+		path = "error.message"
+	}
+	message := gjson.GetBytes(payload, path).String()
+	updated, err := sjson.SetBytes(payload, path, AppendCyberPolicyChargeNote(message, result))
+	if err != nil {
+		return payload
+	}
+	return updated
 }
 
 // detectOpenAICyberPolicy 精确识别 cyber_policy（对齐 codex api_bridge.rs:145 /

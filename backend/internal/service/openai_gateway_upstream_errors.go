@@ -602,13 +602,22 @@ func (s *OpenAIGatewayService) handleErrorResponse(
 			Body:           truncateString(string(body), 4096),
 			UpstreamStatus: resp.StatusCode,
 		})
+		chargeModel := ""
+		if len(requestedModel) > 0 {
+			chargeModel = requestedModel[0]
+		}
+		clientBody := body
+		if chargeResult := s.ChargeCyberPolicyForHTTP(ctx, c, chargeModel); chargeResult != nil {
+			clientBody = appendCyberPolicyChargeNoteToPayload(body, chargeResult)
+		}
+		// ops 记录保持上游原文；扣费说明只追加给客户端。
 		setOpsUpstreamError(c, resp.StatusCode, cyberMsg, truncateString(string(body), 2048))
 		writeOpenAIPassthroughResponseHeaders(c.Writer.Header(), resp.Header, s.responseHeaderFilter)
 		contentType := resp.Header.Get("Content-Type")
 		if contentType == "" {
 			contentType = "application/json"
 		}
-		c.Data(resp.StatusCode, contentType, body)
+		c.Data(resp.StatusCode, contentType, clientBody)
 		if cyberMsg == "" {
 			return nil, fmt.Errorf("openai cyber_policy: %d", resp.StatusCode)
 		}
@@ -854,11 +863,17 @@ func (s *OpenAIGatewayService) handleCompatErrorResponse(
 			Body:           truncateString(string(body), 4096),
 			UpstreamStatus: resp.StatusCode,
 		})
+		chargeModel := ""
+		if len(requestedModel) > 0 {
+			chargeModel = requestedModel[0]
+		}
+		chargeResult := s.ChargeCyberPolicyForHTTP(c.Request.Context(), c, chargeModel)
 		setOpsUpstreamError(c, resp.StatusCode, cyberMsg, truncateString(string(body), 2048))
 		clientMsg := cyberMsg
 		if clientMsg == "" {
 			clientMsg = "Request blocked by upstream cyber-security policy"
 		}
+		clientMsg = AppendCyberPolicyChargeNote(clientMsg, chargeResult)
 		writeError(c, resp.StatusCode, "invalid_request_error", clientMsg)
 		if cyberMsg == "" {
 			return nil, fmt.Errorf("openai cyber_policy: %d", resp.StatusCode)

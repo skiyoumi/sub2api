@@ -675,6 +675,7 @@ export default {
   modelPricing: {
     title: '模型价格',
     description: '按分组查看模型实时价格，并与官方价格对比',
+    cyberPolicyChargeNotice: '触发官方网络安全策略（cyber_policy）时，每次扣除 {amount}。',
     search: '搜索模型',
     models: '个模型',
     cards: '卡片',

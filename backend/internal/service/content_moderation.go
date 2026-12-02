@@ -74,6 +74,9 @@ const (
 	defaultContentModerationBlockHTTPStatus      = http.StatusForbidden
 	defaultContentModerationBlockMessage         = "内容审计命中风险规则，请调整输入后重试"
 	defaultContentModerationRetryCount           = 2
+	defaultCyberPolicyChargeAmount               = 0.5
+	minCyberPolicyChargeAmount                   = 0.01
+	maxCyberPolicyChargeAmount                   = 1000
 	maxContentModerationRetryCount               = 5
 	defaultContentModerationHitRetentionDays     = 180
 	defaultContentModerationNonHitRetentionDays  = 3
@@ -175,6 +178,10 @@ type ContentModerationConfig struct {
 	// 当次不判定封号，且历史 cyber 行在 CountFlaggedByUserSince 中被排除。
 	// 默认 false（计入，与历史行为一致；旧配置 JSON 无此字段时反序列化为 false）。
 	CyberPolicyExcludeFromBanCount bool `json:"cyber_policy_exclude_from_ban_count"`
+	// CyberPolicyChargeEnabled 为 true 时，命中 cyber_policy 的 HTTP 请求直接扣除用户余额。
+	CyberPolicyChargeEnabled bool `json:"cyber_policy_charge_enabled"`
+	// CyberPolicyChargeAmount 是每次命中的固定扣费金额（美元），范围 0.01-1000。
+	CyberPolicyChargeAmount float64 `json:"cyber_policy_charge_amount"`
 }
 
 type ContentModerationConfigView struct {
@@ -212,6 +219,8 @@ type ContentModerationConfigView struct {
 	KeywordBlockingMode            string                                  `json:"keyword_blocking_mode"`
 	ModelFilter                    ContentModerationModelFilter            `json:"model_filter"`
 	CyberPolicyExcludeFromBanCount bool                                    `json:"cyber_policy_exclude_from_ban_count"`
+	CyberPolicyChargeEnabled       bool                                    `json:"cyber_policy_charge_enabled"`
+	CyberPolicyChargeAmount        float64                                 `json:"cyber_policy_charge_amount"`
 }
 
 type ContentModerationAPIKeyStatus struct {
@@ -309,6 +318,8 @@ type UpdateContentModerationConfigInput struct {
 	KeywordBlockingMode            *string                       `json:"keyword_blocking_mode"`
 	ModelFilter                    *ContentModerationModelFilter `json:"model_filter"`
 	CyberPolicyExcludeFromBanCount *bool                         `json:"cyber_policy_exclude_from_ban_count"`
+	CyberPolicyChargeEnabled       *bool                         `json:"cyber_policy_charge_enabled"`
+	CyberPolicyChargeAmount        *float64                      `json:"cyber_policy_charge_amount"`
 }
 
 type ContentModerationModelFilter struct {
@@ -425,6 +436,8 @@ type ContentModerationLog struct {
 	EmailSent         bool                         `json:"email_sent"`
 	UserStatus        string                       `json:"user_status"`
 	QueueDelayMS      *int                         `json:"queue_delay_ms,omitempty"`
+	CyberChargeAmount float64                      `json:"cyber_charge_amount"`
+	CyberChargeNote   string                       `json:"cyber_charge_note"`
 	CreatedAt         time.Time                    `json:"created_at"`
 }
 
@@ -547,6 +560,8 @@ type ContentModerationService struct {
 	runtimeRefreshRetryAt    atomic.Int64
 	keyHealthMu              sync.Mutex
 	keyHealth                map[string]*contentModerationKeyHealth
+	cyberChargeMu            sync.Mutex
+	cyberChargeLast          map[string]time.Time
 }
 
 type contentModerationRuntimeSnapshot struct {
@@ -611,6 +626,7 @@ func NewContentModerationService(
 		asyncQueueLazy:       true,
 		asyncWake:            make(chan struct{}),
 		keyHealth:            make(map[string]*contentModerationKeyHealth),
+		cyberChargeLast:      make(map[string]time.Time),
 	}
 	if settingRepo != nil && repo != nil {
 		for i := 0; i < svc.workerCount; i++ {
@@ -702,6 +718,12 @@ func (s *ContentModerationService) UpdateConfig(ctx context.Context, input Updat
 	}
 	if input.CyberPolicyExcludeFromBanCount != nil {
 		cfg.CyberPolicyExcludeFromBanCount = *input.CyberPolicyExcludeFromBanCount
+	}
+	if input.CyberPolicyChargeEnabled != nil {
+		cfg.CyberPolicyChargeEnabled = *input.CyberPolicyChargeEnabled
+	}
+	if input.CyberPolicyChargeAmount != nil {
+		cfg.CyberPolicyChargeAmount = *input.CyberPolicyChargeAmount
 	}
 	// Legacy flat updates target the selected engine; explicit profiles preserve both drafts.
 	if err := s.updateEngineProfile(ctx, cfg, cfg.Engine, UpdateContentModerationEngineInput{
@@ -1851,6 +1873,12 @@ func (s *ContentModerationService) validateConfig(ctx context.Context, cfg *Cont
 	if cfg.BlockStatus < 400 || cfg.BlockStatus > 599 {
 		return infraerrors.BadRequest("INVALID_CONTENT_MODERATION_BLOCK_STATUS", "拦截 HTTP 状态码必须在 400-599 之间")
 	}
+	if cfg.CyberPolicyChargeAmount < minCyberPolicyChargeAmount || cfg.CyberPolicyChargeAmount > maxCyberPolicyChargeAmount {
+		return infraerrors.BadRequest(
+			"INVALID_CYBER_POLICY_CHARGE_AMOUNT",
+			fmt.Sprintf("每次扣除金额必须在 %.2f 到 %d 之间", minCyberPolicyChargeAmount, maxCyberPolicyChargeAmount),
+		)
+	}
 	if cfg.ModelFilter.Type != ContentModerationModelFilterAll && len(cfg.ModelFilter.Models) == 0 {
 		return infraerrors.BadRequest("INVALID_CONTENT_MODERATION_MODEL_FILTER", "指定或排除模型时至少需要配置 1 个模型")
 	}
@@ -2383,6 +2411,9 @@ func (cfg *ContentModerationConfig) normalize() {
 	if cfg.ViolationWindowHours <= 0 {
 		cfg.ViolationWindowHours = defaultContentModerationViolationWindowHours
 	}
+	if cfg.CyberPolicyChargeAmount <= 0 {
+		cfg.CyberPolicyChargeAmount = defaultCyberPolicyChargeAmount
+	}
 	if cfg.RetryCount < 0 {
 		cfg.RetryCount = 0
 	}
@@ -2638,6 +2669,8 @@ func (s *ContentModerationService) configView(cfg *ContentModerationConfig) *Con
 		KeywordBlockingMode:            cfg.KeywordBlockingMode,
 		ModelFilter:                    cloneContentModerationModelFilter(cfg.ModelFilter),
 		CyberPolicyExcludeFromBanCount: cfg.CyberPolicyExcludeFromBanCount,
+		CyberPolicyChargeEnabled:       cfg.CyberPolicyChargeEnabled,
+		CyberPolicyChargeAmount:        cfg.CyberPolicyChargeAmount,
 	}
 }
 
@@ -3186,6 +3219,7 @@ type CyberPolicyRecordInput struct {
 	UpstreamStatus  int
 	UpstreamInTok   int
 	UpstreamOutTok  int
+	Charge          *CyberPolicyChargeResult
 }
 
 // RecordCyberPolicyEvent 把一次 cyber_policy 硬阻断写入风控中心日志、计入违规计数、
@@ -3243,13 +3277,19 @@ func (s *ContentModerationService) RecordCyberPolicyEvent(ctx context.Context, i
 		Error:           trimRunes(redactContentModerationSecrets(errBody), maxModerationExcerptRunes*4),
 		CreatedAt:       time.Now(),
 	}
+	if in.Charge != nil {
+		log.CyberChargeAmount = in.Charge.Amount
+		log.CyberChargeNote = strings.TrimSpace(in.Charge.AuditNote)
+	}
 	// 开关开时 cyber_policy 不参与封号计数：当次不判定（此处跳过），
 	// 历史行由 CountFlaggedByUserSince 的 excludeCyberPolicy 排除。
 	autoBanned := false
 	if in.LogOnly {
 		log.Mode = ContentModerationModeCyberLogOnly
 	}
-	if !in.LogOnly && !cfg.CyberPolicyExcludeFromBanCount {
+	// 已实际扣到费的命中不再计入封号次数；未扣到钱的仍按累计次数处理。
+	charged := in.Charge != nil && in.Charge.Charged && in.Charge.Amount > 0
+	if !in.LogOnly && !cfg.CyberPolicyExcludeFromBanCount && !charged {
 		autoBanned = s.applyFlaggedAccountSideEffects(ctx, cfg, log)
 	}
 	log.EmailSent = false

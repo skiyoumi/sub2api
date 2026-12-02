@@ -671,6 +671,7 @@ export default {
   modelPricing: {
     title: 'Model Pricing',
     description: 'Compare live group pricing with official model prices',
+    cyberPolicyChargeNotice: 'A {amount} fee applies each time an official cyber security policy is triggered.',
     search: 'Search models',
     models: 'models',
     cards: 'Cards',

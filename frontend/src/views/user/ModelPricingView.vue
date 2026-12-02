@@ -66,6 +66,7 @@
           <p class="mt-1 text-xs text-gray-400">{{ t('modelPricing.notConfiguredHint') }}</p>
         </div>
         <div v-else class="p-4">
+          <p v-if="cyberChargeNotice" class="mb-4 rounded-md border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">{{ cyberChargeNotice }}</p>
           <p v-if="data?.description" class="mb-4 rounded-md border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-300">{{ data.description }}</p>
           <div v-if="mode === 'cards'" class="grid grid-cols-1 gap-4 xl:grid-cols-2 2xl:grid-cols-3">
             <ModelPriceCard
@@ -123,6 +124,11 @@ const platformSections = computed(() => {
 })
 
 const selectedGroup = computed(() => data.value?.groups.find(group => group.id === selectedGroupId.value) ?? null)
+const cyberChargeNotice = computed(() => {
+  const charge = data.value?.cyber_policy_charge
+  if (!charge?.enabled || !Number.isFinite(charge.amount) || charge.amount <= 0) return ''
+  return t('modelPricing.cyberPolicyChargeNotice', { amount: `$${charge.amount.toFixed(2)}` })
+})
 const filteredModels = computed(() => {
   const query = search.value.trim().toLowerCase()
   const models = selectedGroup.value?.models ?? []

@@ -305,3 +305,60 @@ func TestModelPlazaHandler_VaryKeepsCORSOrigin(t *testing.T) {
 		require.Equal(t, []string{"Origin", "Accept-Language"}, w.Header().Values("Vary"))
 	}
 }
+
+type plazaCyberChargeStub struct {
+	amount  float64
+	enabled bool
+}
+
+func (s plazaCyberChargeStub) CyberPolicyChargeDisclosure(context.Context) (float64, bool) {
+	return s.amount, s.enabled
+}
+
+func TestModelPlazaHandler_CyberPolicyChargeDisclosure(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	cases := []struct {
+		name    string
+		charge  plazaCyberChargeStub
+		want    float64
+		wantSet bool
+	}{
+		{name: "enabled", charge: plazaCyberChargeStub{amount: 0.5, enabled: true}, want: 0.5, wantSet: true},
+		{name: "disabled", charge: plazaCyberChargeStub{enabled: false}, wantSet: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			h := NewModelPlazaHandler(
+				service.NewModelPlazaService(plazaVaryChannelRepo{}, plazaVaryGroupRepo{}, nil, nil, nil),
+				nil,
+				service.NewSettingService(plazaVarySettingRepo{}, &config.Config{}),
+				tc.charge,
+			)
+			r := gin.New()
+			r.GET("/api/v1/model-plaza", h.Get)
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/model-plaza", nil)
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, req)
+
+			require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+			var envelope struct {
+				Data struct {
+					CyberPolicyCharge *struct {
+						Enabled bool    `json:"enabled"`
+						Amount  float64 `json:"amount"`
+					} `json:"cyber_policy_charge"`
+				} `json:"data"`
+			}
+			require.NoError(t, json.Unmarshal(w.Body.Bytes(), &envelope))
+			body := envelope.Data
+			if !tc.wantSet {
+				require.Nil(t, body.CyberPolicyCharge)
+				return
+			}
+			require.NotNil(t, body.CyberPolicyCharge)
+			require.True(t, body.CyberPolicyCharge.Enabled)
+			require.InDelta(t, tc.want, body.CyberPolicyCharge.Amount, 0.0001)
+		})
+	}
+}
