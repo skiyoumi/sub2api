@@ -718,7 +718,7 @@ describe('user KeysView', () => {
       groupSelect(wrapper).vm.$emit('update:modelValue', 3)
       await nextTick()
       await chooseProvider(wrapper, 'other')
-      expect(optionIds(wrapper)).toEqual([7, 8, 9, 10, 11])
+      expect(optionIds(wrapper)).toEqual([7, 8, 9, 10, 11, 12])
       expect(groupSelect(wrapper).props('modelValue')).toBeNull()
       expect(groupSelect(wrapper).findAll('button').some(button => button.text() === 'Kimi')).toBe(false)
     })
@@ -789,7 +789,21 @@ describe('user KeysView', () => {
       const wrapper = await mountView()
 
       expect(wrapper.find('[data-test="usage-pending"]').exists()).toBe(false)
-      expect(wrapper.get('[data-test="usage"]').text()).toContain('$0.0000')
+      const usage = () => wrapper.get('[data-test="usage"]').text()
+      expect(usage()).not.toContain('$')
+      expect(usage()).toContain('—')
+
+      getDashboardApiKeysUsage.mockResolvedValueOnce({
+        stats: { 1: { api_key_id: 1, today_actual_cost: 0, total_actual_cost: 12 } },
+      })
+      await wrapper.get('button[title="Refresh"]').trigger('click')
+      await flushPromises()
+      expect(usage()).toContain('$0.0000')
+      expect(usage()).toContain('$12.0000')
+
+      await wrapper.get('button[title="Refresh"]').trigger('click')
+      await flushPromises()
+      expect(usage()).not.toContain('$')
       consoleError.mockRestore()
     })
   })
