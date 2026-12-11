@@ -391,6 +391,61 @@ describe('user KeysView', () => {
   })
 
   it.each([
+    { platform: 'openai', choice: 'codexHttp', app: 'codex', webSocket: false },
+    { platform: 'openai', choice: 'codexWebSocket', app: 'codex', webSocket: true },
+    { platform: 'antigravity', choice: 'geminiCli', app: 'gemini', webSocket: undefined },
+  ])('imports a $platform key to CC Switch after choosing $choice', async ({ platform, app, webSocket }) => {
+    listKeys.mockResolvedValueOnce({
+      items: [{ ...createApiKey(), group_id: 1, group: { id: 1, name: 'Test group', platform } }],
+      total: 1,
+      page: 1,
+      page_size: 20,
+      pages: 1,
+    })
+    const wrapper = await mountView()
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+
+    try {
+      const importButton = getButtonByText(wrapper, 'keys.importToCcSwitch')
+      await importButton.trigger('click')
+      const modal = wrapper.getComponent(CcSwitchImportModal)
+      expect(modal.props('show')).toBe(true)
+      modal.vm.$emit('close')
+      await nextTick()
+      expect(modal.props('show')).toBe(false)
+      expect(open).not.toHaveBeenCalled()
+
+      await importButton.trigger('click')
+      modal.vm.$emit('submit', {
+        app,
+        clientType: webSocket === undefined ? 'gemini' : webSocket ? 'codex-websocket' : 'codex-http',
+        name: 'Test provider',
+        model: 'test-model',
+      })
+      await nextTick()
+      expect(modal.props('show')).toBe(false)
+      expect(open).toHaveBeenCalledTimes(1)
+      expect(open).toHaveBeenCalledWith(expect.stringMatching(/^ccswitch:\/\/v1\/import\?/), '_self')
+      const params = new URL(open.mock.calls[0][0] as string).searchParams
+      expect(params.get('app')).toBe(app)
+
+      if (webSocket === undefined) {
+        expect(params.get('endpoint')).toBe(`${window.location.origin}/antigravity`)
+        expect(params.has('config')).toBe(false)
+      } else {
+        const { config } = JSON.parse(atob(params.get('config') || '')) as { config: string }
+        const [, provider] = config.split('[model_providers.sub2api]\n')
+        expect(provider).toContain(`\nsupports_websockets = ${webSocket}\n`)
+        expect(provider).toContain(`base_url = "${window.location.origin}"`)
+        expect(provider).toContain('experimental_bearer_token = "sk-test-key"')
+      }
+    } finally {
+      open.mockRestore()
+      wrapper.unmount()
+    }
+  })
+
+  it.each([
     { initialStatus: 'quota_exhausted', status: 'active', formStatus: 'active' },
     { initialStatus: 'inactive', status: 'inactive', formStatus: 'inactive' },
     { initialStatus: 'active', status: 'active', formStatus: 'inactive' },

@@ -1288,7 +1288,8 @@ import {
   buildCcSwitchImportDeeplink,
   antigravityEndpoint,
   withoutV1Endpoint,
-  type CcSwitchApp
+  type CcSwitchApp,
+  type CcSwitchClientType
 } from '@/utils/ccswitchImport'
 
 // Helper to format date for datetime-local input
@@ -2224,7 +2225,7 @@ const importToCcswitch = (row: ApiKey) => {
   showCcsImport.value = true
 }
 
-const executeCcsImport = (selection: { app: CcSwitchApp; name: string; model: string; haikuModel?: string; sonnetModel?: string; opusModel?: string }) => {
+const executeCcsImport = (selection: { app: CcSwitchApp; clientType?: CcSwitchClientType; name: string; model: string; haikuModel?: string; sonnetModel?: string; opusModel?: string }) => {
   const row = pendingCcsRow.value
   if (!row) return
   const baseUrl = publicSettings.value?.api_base_url || window.location.origin
@@ -2253,6 +2254,7 @@ const executeCcsImport = (selection: { app: CcSwitchApp; name: string; model: st
     baseUrl,
     endpointBaseUrl: importBaseUrl,
     app: selection.app,
+    clientType: selection.clientType,
     providerName: selection.name,
     apiKey: row.key,
     usageScript,

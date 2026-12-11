@@ -11,6 +11,16 @@
         </div>
       </fieldset>
 
+      <fieldset v-if="form.app === 'codex'">
+        <legend class="input-label">{{ t('keys.ccsClientSelect.transportTitle') }}</legend>
+        <div class="flex flex-wrap gap-x-5 gap-y-2">
+          <label v-for="option in codexTransports" :key="option.value" class="flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700 dark:text-dark-200">
+            <input v-model="form.clientType" type="radio" :value="option.value" class="h-4 w-4 border-gray-300 text-primary-600 focus:ring-primary-500" />
+            {{ option.label }}
+          </label>
+        </div>
+      </fieldset>
+
       <div>
         <label class="input-label">{{ t('keys.ccsImport.name') }}</label>
         <input v-model="form.name" class="input" maxlength="100" />
@@ -54,7 +64,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import type { CcSwitchDefaults, GroupPlatform } from '@/types'
-import { GROK_CC_SWITCH_MODEL, OPENAI_CC_SWITCH_CODEX_MODEL, type CcSwitchApp } from '@/utils/ccswitchImport'
+import { GROK_CC_SWITCH_MODEL, OPENAI_CC_SWITCH_CODEX_MODEL, type CcSwitchApp, type CcSwitchClientType } from '@/utils/ccswitchImport'
 
 const props = defineProps<{
   show: boolean
@@ -67,14 +77,19 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (event: 'close'): void
-  (event: 'submit', value: { app: CcSwitchApp; name: string; model: string; haikuModel?: string; sonnetModel?: string; opusModel?: string }): void
+  (event: 'submit', value: { app: CcSwitchApp; clientType?: CcSwitchClientType; name: string; model: string; haikuModel?: string; sonnetModel?: string; opusModel?: string }): void
 }>()
 
 const { t } = useI18n()
 const models = ref<string[]>([])
 const loadingModels = ref(false)
 const loadError = ref('')
-const form = reactive({ app: 'claude' as CcSwitchApp, name: '', model: '', haikuModel: '', sonnetModel: '', opusModel: '' })
+const form = reactive({ app: 'claude' as CcSwitchApp, clientType: 'codex-http' as CcSwitchClientType, name: '', model: '', haikuModel: '', sonnetModel: '', opusModel: '' })
+
+const codexTransports = computed(() => [
+  { value: 'codex-http' as const, label: t('keys.ccsClientSelect.codexHttp') },
+  { value: 'codex-websocket' as const, label: t('keys.ccsClientSelect.codexWebSocket') },
+])
 
 const appOptions = computed(() => [
   { value: 'claude' as const, label: 'Claude' },
@@ -144,6 +159,7 @@ async function loadModels() {
 watch(() => props.show, (show) => {
   if (!show) return
   form.app = preferredApp()
+  form.clientType = 'codex-http'
   form.name = props.providerName
   void loadModels()
 }, { immediate: true })
@@ -160,6 +176,7 @@ watch(() => form.app, () => {
 function submit() {
   emit('submit', {
     app: form.app,
+    clientType: form.app === 'codex' ? form.clientType : undefined,
     name: form.name.trim(),
     model: form.model,
     haikuModel: form.app === 'claude' ? form.haikuModel : undefined,

@@ -43,6 +43,27 @@ describe('CcSwitchImportModal', () => {
     expect(wrapper.emitted('submit')?.[0]?.[0]).toMatchObject({ app: 'codex', model: 'gpt-5-mini' })
   })
 
+  it.each(['codex-http', 'codex-websocket'])('imports the selected Codex transport %s with the custom model', async (clientType) => {
+    const wrapper = mount(CcSwitchImportModal, {
+      props: {
+        show: true,
+        apiKey: 'sk-test',
+        baseUrl: 'https://api.example.com',
+        providerName: 'Example - OpenAI',
+        platform: 'openai',
+        defaults: { codex: 'gpt-5-mini' },
+      },
+      global: { stubs: { BaseDialog: BaseDialogStub } },
+    })
+    await flushPromises()
+    await wrapper.get(`input[value="${clientType}"]`).setValue()
+    await wrapper.findAll('button').at(-1)!.trigger('click')
+    expect(wrapper.emitted('submit')?.[0]?.[0]).toMatchObject({
+      app: 'codex', clientType, model: 'gpt-5-mini',
+    })
+    wrapper.unmount()
+  })
+
   it('names opencode imports modelscube', async () => {
     const wrapper = mount(CcSwitchImportModal, {
       props: {

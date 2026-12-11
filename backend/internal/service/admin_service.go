@@ -707,33 +707,35 @@ var ErrRPMStatusUnavailable = infraerrors.New(http.StatusNotImplemented, "RPM_ST
 
 // adminServiceImpl implements AdminService
 type adminServiceImpl struct {
-	cfg                   *config.Config
-	userRepo              UserRepository
-	groupRepo             GroupRepository
-	groupDuplicateRepo    GroupDuplicateRepository
-	emptyGroupDeleteRepo  EmptyGroupDeleteRepository
-	accountRepo           AccountRepository
-	accountDuplicateRepo  AccountDuplicateRepository
-	accountBillingRepo    AccountBillingSettingsRepository
-	proxyRepo             ProxyRepository
-	apiKeyRepo            APIKeyRepository
-	redeemCodeRepo        RedeemCodeRepository
-	userGroupRateRepo     UserGroupRateRepository
-	userRPMCache          UserRPMCache
-	billingCacheService   *BillingCacheService
-	proxyProber           ProxyExitInfoProber
-	proxyLatencyCache     ProxyLatencyCache
-	authCacheInvalidator  APIKeyAuthCacheInvalidator
-	entClient             *dbent.Client // 用于开启数据库事务
-	settingService        *SettingService
-	defaultSubAssigner    DefaultSubscriptionAssigner
-	userSubRepo           UserSubscriptionRepository
-	privacyClientFactory  PrivacyClientFactory
-	runtimeBlocker        AccountRuntimeBlocker
-	affiliateService      adminRechargeAffiliateAccruer
-	compositeRouteRepo    CompositeModelRouteRepository
-	compositeResolver     *CompositeRouteResolver
-	bonusWallet           *BonusWallet
+	cfg                  *config.Config
+	userRepo             UserRepository
+	groupRepo            GroupRepository
+	groupDuplicateRepo   GroupDuplicateRepository
+	emptyGroupDeleteRepo EmptyGroupDeleteRepository
+	accountRepo          AccountRepository
+	accountDuplicateRepo AccountDuplicateRepository
+	accountBillingRepo   AccountBillingSettingsRepository
+	proxyRepo            ProxyRepository
+	apiKeyRepo           APIKeyRepository
+	redeemCodeRepo       RedeemCodeRepository
+	userGroupRateRepo    UserGroupRateRepository
+	userRPMCache         UserRPMCache
+	billingCacheService  *BillingCacheService
+	proxyProber          ProxyExitInfoProber
+	proxyLatencyCache    ProxyLatencyCache
+	authCacheInvalidator APIKeyAuthCacheInvalidator
+	entClient            *dbent.Client // 用于开启数据库事务
+	settingService       *SettingService
+	defaultSubAssigner   DefaultSubscriptionAssigner
+	userSubRepo          UserSubscriptionRepository
+	privacyClientFactory PrivacyClientFactory
+	runtimeBlocker       AccountRuntimeBlocker
+	affiliateService     adminRechargeAffiliateAccruer
+	compositeRouteRepo   CompositeModelRouteRepository
+	compositeResolver    *CompositeRouteResolver
+	bonusWallet          *BonusWallet
+	// 保存 ollama_cloud 账号时校验出站模型可定价；生产 wire 注入。
+	billingService        *BillingService
 	userPlatformQuotaRepo UserPlatformQuotaRepository
 	// 分组平台变更后用来失效渠道缓存；可为 nil（缓存会在 TTL 到期后自然重建）
 	channelCacheInvalidator ChannelCacheInvalidator
@@ -784,6 +786,7 @@ func NewAdminService(
 	compositeRouteRepo CompositeModelRouteRepository,
 	compositeResolver *CompositeRouteResolver,
 	channelCacheInvalidator ChannelCacheInvalidator,
+	billingService *BillingService,
 	userPlatformQuotaRepo UserPlatformQuotaRepository,
 ) AdminService {
 	return &adminServiceImpl{
@@ -814,6 +817,7 @@ func NewAdminService(
 		compositeRouteRepo:      compositeRouteRepo,
 		compositeResolver:       compositeResolver,
 		bonusWallet:             NewBonusWallet(entClient),
+		billingService:          billingService,
 		channelCacheInvalidator: channelCacheInvalidator,
 		userPlatformQuotaRepo:   userPlatformQuotaRepo,
 	}
